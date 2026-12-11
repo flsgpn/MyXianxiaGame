@@ -269,6 +269,7 @@ textarea{width:100%;min-height:90px;background:#110d0a;color:var(--ink);border:1
 
         </div>
         <div id="cloudOut" style="display:none"><button class="btn" data-act="cloud" data-id="out">Sign out of cloud save</button></div>
+        <button class="btn" data-act="cloud" data-id="compare" id="cloudCmp" style="display:none;margin-top:6px">Compare with cloud save</button>
         <p class="dim" id="cloudNote" style="font-size:14px;margin:6px 0 0"></p>
       </div>
       <textarea id="saveTxt" spellcheck="false" placeholder="Save code appears here, or paste one to import"></textarea>
@@ -497,6 +498,7 @@ function fresh(meta,first){return{v:1,name:pick(SUR)+' '+pick(GIV),qi:0,stones:0
 
 let S;
 const KEY='xianxia-idle-v1';
+const BOOT_LAST=(()=>{try{return JSON.parse(localStorage.getItem(KEY)).last||0}catch(e){return 0}})();
 function save(){if(!S)return;S.last=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function parseSave(raw){const d=JSON.parse(raw);const meta=Object.assign(newMeta(),d.meta||{});meta.up=Object.assign({},meta.up);const s=Object.assign(fresh(meta),d);s.meta=meta;s.pills=Object.assign({bt:0},s.pills);if(!s.boneN&&s.bone)s.boneN=Math.round(s.bone);if(s.pills.bt&&!s.btN)s.btN=Math.ceil(s.pills.bt);
  if(s.bld&&s.bld.garden){while(s.plots.length<Math.min(6,2+Math.floor(s.bld.garden/4)))s.plots.push(null);delete s.bld.garden}return s}
@@ -926,7 +928,7 @@ function buildTrial(){if(!RF||RF>S.trial)RF=S.trial;const rr=RF?trialRewards(RF,
  +'<div class="tcard"><div class="dim">Sword arts · kept across lives</div><h2>Secret Realm training</h2><p class="dim">Paid in spirit ore. They only apply inside the secret realm.</p>'+WU.map(w=>{const l=wu(w.id);return '<div class="row" style="align-self:stretch"><div><h3>'+w.n+' <span class="dim" style="font-size:14px">'+l+'/'+w.max+'</span></h3><p>'+(l?w.d(l):'Untrained.')+(l<w.max?' <span class="dim">Next: '+w.d(l+1)+'</span>':'')+'</p></div>'+(l>=w.max?'<button class="btn" disabled>Mastered</button>':costBtn('wup',w.id,'ore',w.c(l),'Train'))+'</div>'}).join('')+'</div>'}
 /* ---------- input ---------- */
 const ACT={
- cloud:id=>{if(CS.sb)CLOUD[id]()},
+ cloud:id=>{if(CLOUD[id])CLOUD[id]()},
  bt:breakthrough,
  tenter:()=>trialOpen(S.trial+1),
  treplay:()=>{if(RF>=1&&RF<=S.trial)trialOpen(RF)},
@@ -995,16 +997,27 @@ if(S.dead)die();
 else{const away=(Date.now()-S.last)/1000;if(away>60){const g=simulate(Math.min(away,12*3600));if(!afterSim())modal('Return from seclusion',report(away,g),[['Continue',null,'pri']])}}
 /* ---------- cloud save: inside Claude it uses the Claude account; on the web version it uses Supabase with an email sign-in ---------- */
 const SUPA_URL='https://gqwqzrijabfynkquhvcu.supabase.co',SUPA_KEY='sb_publishable_6oHR8Ul5gURhXUf7KKF2hQ_Dj1dK6bF';
-const CS={ok:false,busy:false,sig:'',at:0,dev:Math.random().toString(36).slice(2),status:'Checking cloud save…',asked:0,put:null,get:null,on:'',mode:''};
-function cloudPush(force){if(!CS.ok||CS.busy)return;save();const str=JSON.stringify(S);if(!force&&str===CS.sig)return;CS.busy=true;
- Promise.resolve().then(()=>CS.put({s:str,t:S.last,dev:CS.dev,v:1})).then(()=>{CS.sig=str;CS.at=Date.now();CS.status=CS.on}).catch(()=>{CS.status='Cloud save could not be reached; it will retry.'}).finally(()=>{CS.busy=false})}
-function cloudAdopt(d,msg){try{const c=parseSave(d.s);S=c;S.dead=false;const away=(Date.now()-c.last)/1000;if(away>60)simulate(Math.min(away,12*3600));if(!afterSim())build();save();$('ticker').textContent=msg;CS.sig='';cloudPush(true)}catch(e){}}
-function cloudNewer(x){if(!x||!x.s||x.dev===CS.dev||!(x.t>(S.last||0)+15000)||x.t===CS.asked)return;CS.asked=x.t;
- modal('Newer save found','<p>You played on another device more recently. Load that progress here? Progress made on this device since then will be replaced.</p>',[['Load the newer save',()=>{cloudAdopt(x,'Loaded your newer cloud save.')},'pri'],['Keep this device’s progress',()=>{cloudPush(true)}]])}
-async function cloudStart(){const d=await CS.get();CS.ok=true;CS.status=CS.on;if(d&&d.s&&d.t>(S.last||0)+5000)cloudAdopt(d,'Continued from your cloud save.');else cloudPush(true)}
-function cloudCheck(){if(CS.ok&&CS.mode==='supa')CS.get().then(cloudNewer).catch(()=>{})}
-function cloudUI(){const b=$('cloudBox');if(!b)return;b.style.display=CS.mode==='supa'?'':'none';const inn=CS.mode==='supa'&&!!CS.uid;
- $('cloudIn').style.display=inn?'none':'';$('cloudOut').style.display=inn?'':'none'}
+const CS={ok:false,busy:false,hold:false,sig:'',at:0,base:0,status:'Checking cloud save…',asked:0,put:null,get:null,on:'',mode:'',
+ dev:(()=>{try{let d=localStorage.getItem('xianxia-dev');if(!d){d=Math.random().toString(36).slice(2);localStorage.setItem('xianxia-dev',d)}return d}catch(e){return Math.random().toString(36).slice(2)}})()};
+function cloudPush(force){if(!CS.ok||CS.busy||CS.hold)return;save();const str=JSON.stringify(S);if(!force&&str===CS.sig)return;CS.busy=true;
+ (force?Promise.resolve(null):CS.get()).then(x=>{if(x&&x.s&&x.dev!==CS.dev&&x.t>CS.base){CS.busy=false;cloudNewer(x);return}
+  return CS.put({s:str,t:S.last,dev:CS.dev,v:1}).then(()=>{CS.sig=str;CS.base=S.last;cloudMark();CS.at=Date.now();CS.status=CS.on})})
+ .catch(()=>{CS.status='Cloud save could not be reached; it will retry.'}).finally(()=>{CS.busy=false})}
+function cloudAdopt(d,msg){try{if(!$('mod').hidden&&$('mT').textContent==='Return from seclusion')closeM();const c=parseSave(d.s);S=c;S.dead=false;CS.base=d.t;cloudMark();const away=(Date.now()-c.last)/1000;if(away>60)simulate(Math.min(away,12*3600));if(!afterSim())build();save();$('ticker').textContent=msg;CS.sig='';CS.hold=false;CS.status=CS.on}catch(e){CS.hold=false}}
+function cloudMark(){try{localStorage.setItem('xianxia-base',String(CS.base))}catch(e){}}
+function cloudDesc(x){try{const c=JSON.parse(x.s);return 'Life '+((c.meta&&c.meta.lives)||1)+', '+stName(c.stage||0)}catch(e){return 'unreadable save'}}
+function cloudChoice(x,title,intro){CS.hold=true;CS.asked=x.t;
+ modal(title,'<p>'+intro+'</p><p>Cloud save: <b>'+cloudDesc(x)+'</b>, saved '+fmtT(Math.max(0,(Date.now()-x.t)/1000))+' ago.<br>This device: <b>'+cloudDesc({s:JSON.stringify(S)})+'</b>.</p><p class="dim">The progress you don’t keep is replaced everywhere.</p>',
+  [['Use the cloud save',()=>{cloudAdopt(x,'Loaded your cloud save.')},'pri'],['Keep this device’s progress',()=>{CS.hold=false;cloudPush(true)}]],true)}
+function cloudNewer(x){if(!x||!x.s||x.dev===CS.dev||!(x.t>CS.base)||x.t===CS.asked||CS.hold)return;cloudChoice(x,'Newer save found','Another device saved progress since this one last synced. Which do you want to keep?')}
+async function cloudStart(){const d=await CS.get();CS.ok=true;CS.status=CS.on;
+ let LB=0;try{LB=+localStorage.getItem('xianxia-base')||0}catch(e){}
+ const cloudCh=!!(d&&d.s&&d.dev!==CS.dev&&d.t>LB+2000),localCh=BOOT_LAST>0&&(LB===0||BOOT_LAST>LB+60000);
+ if(cloudCh&&localCh)cloudChoice(d,'Two saves found','This device and your cloud save both have progress the other doesn’t. Which do you want to keep?');
+ else if(cloudCh)cloudAdopt(d,'Continued from your cloud save.');else cloudPush(true)}
+function cloudCheck(){if(CS.ok&&!CS.hold&&CS.mode==='supa')CS.get().then(cloudNewer).catch(()=>{})}
+function cloudUI(){const b=$('cloudBox');if(!b)return;b.style.display=CS.mode?'':'none';$('cloudCmp').style.display=CS.ok?'':'none';const inn=CS.mode==='supa'&&!!CS.uid;
+ $('cloudIn').style.display=CS.mode==='supa'&&!CS.uid?'':'none';$('cloudOut').style.display=inn?'':'none'}
 async function supaInit(){CS.mode='supa';cloudUI();
  if(!SUPA_KEY){CS.status='Cloud save is not set up yet. Use the save code to move progress.';CS.mode='';cloudUI();return}
  CS.status='Connecting to cloud save…';
@@ -1020,12 +1033,13 @@ async function supaUser(u){const sb=CS.sb;
  CS.get=async()=>{const r=await sb.from('saves').select('data,t,dev').eq('user_id',u.id).maybeSingle();if(r.error)throw r.error;return r.data?{s:r.data.data,t:+r.data.t,dev:r.data.dev}:null};
  try{await cloudStart()}catch(e){CS.ok=false;CS.status='Signed in, but the cloud save could not be read ('+((e&&(e.code?e.code+': ':'')+(e.message||e))||'unknown error')+'). Reopen the game after fixing it.'}}
 const CLOUD={
- send:()=>{const em=$('cloudEmail').value.trim();if(!/^\S+@\S+\.\S+$/.test(em)){$('cloudNote').textContent='Enter a valid email address.';return}
+ send:()=>{if(!CS.sb)return;const em=$('cloudEmail').value.trim();if(!/^\S+@\S+\.\S+$/.test(em)){$('cloudNote').textContent='Enter a valid email address.';return}
   $('cloudNote').textContent='Sending…';CS.sb.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.origin+location.pathname}}).then(r=>{
    $('cloudNote').textContent=r.error?'Could not send: '+r.error.message:'Check your email and open the sign-in link on this device.'})},
  code:()=>{const em=$('cloudEmail').value.trim(),t=$('cloudCode').value.trim();if(!em||!t){$('cloudNote').textContent='Enter your email and the code from the email.';return}
   CS.sb.auth.verifyOtp({email:em,token:t,type:'email'}).then(r=>{$('cloudNote').textContent=r.error?'That code did not work: '+r.error.message:''})},
- out:()=>{CS.sb.auth.signOut().then(()=>{$('cloudNote').textContent='Signed out. This device keeps its own save.'})}};
+ compare:()=>{if(!CS.ok){$('cloudNote').textContent='Cloud save is not on.';return}CS.get().then(x=>{if(!x||!x.s){$('cloudNote').textContent='There is no cloud save yet.';return}cloudChoice(x,'Compare with cloud save','Choose which progress to keep on all your devices.')}).catch(()=>{$('cloudNote').textContent='Could not reach the cloud save.'})},
+ out:()=>{if(!CS.sb)return;CS.sb.auth.signOut().then(()=>{$('cloudNote').textContent='Signed out. This device keeps its own save.'})}};
 async function cloudInit(){try{
  if(!window.claude||typeof claude.use!=='function'){await supaInit();return}
  const db=await claude.use('db'),user=await claude.use('user');if(!db||!user){CS.status='Cloud save is unavailable: sign in to Claude to sync between devices.';return}
