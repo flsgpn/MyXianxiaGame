@@ -420,6 +420,8 @@ textarea{background:#f3e9d4;color:var(--ink);border-color:var(--line);border-rad
 .feat{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--pan);opacity:.62;display:flex;flex-direction:column;gap:2px}
 .feat b{font-family:'IM Fell English SC',Georgia,serif;font-weight:400;font-size:16px}.feat span{font-size:14px;color:var(--dim)}.feat i{font-style:normal;font-size:13px;color:var(--dim)}
 .feat.on{opacity:1;border-color:var(--gold);box-shadow:inset 0 0 0 1px rgba(184,144,76,.25)}.feat.on i{color:var(--gold)}
+#btBtn.ready{animation:btReady 1.6s ease-in-out infinite;border-color:var(--gold)}@keyframes btReady{0%,100%{box-shadow:0 0 0 0 rgba(184,144,76,.0)}50%{box-shadow:0 0 0 6px rgba(184,144,76,.35)}}
+@media (prefers-reduced-motion:reduce){#btBtn.ready{animation:none;box-shadow:0 0 0 3px rgba(184,144,76,.35)}}
 </style>
 <script>
 {
@@ -651,6 +653,7 @@ function strike(){const g=$('boltG');if(!g)return;g.innerHTML=boltPath(204+(Math
 let nextStrike=0;
 function flash(){$('flash').classList.remove('on');void $('flash').offsetWidth;$('flash').classList.add('on');const sc=$('scene');sc.classList.remove('strike');void sc.offsetWidth;sc.classList.add('strike');strike()}
 function breakthrough(){
+ if(S.btReady){S.btReady=false;resolveBT();return}
  if(S.stage>=LAST||S.qi<req(S.stage)||S.sec>0||S.btWait>0)return;
  if(isMaj(S.stage)&&S.stage>0){S.sec=secTime();log('You enter closed-door seclusion. Tribulation clouds begin to gather over the peak.');return}
  resolveBT();
@@ -718,7 +721,7 @@ function tick(dt){
  for(const m of S.mis)if(m.left>0){m.left=Math.max(0,m.left-dt);if(!m.left){log('Mission complete: '+m.n+'. Rewards await you.');dirty=true}}
  for(const f of S.furn){f.left-=dt}
  const done=S.furn.filter(f=>f.left<=0);if(done.length){S.furn=S.furn.filter(f=>f.left>0);done.forEach(f=>finishPill(f.id))}
- if(S.sec>0){S.sec=Math.max(0,S.sec-dt);if(!S.sec)resolveBT()}
+ if(S.sec>0){S.sec=Math.max(0,S.sec-dt);if(!S.sec){if(S.autoT)resolveBT();else{S.btReady=true;log('The tribulation clouds have fully gathered. The heavens wait for you to face them.','m-good');if(!SIM)sfx('chime')}}}
  if(S.btWait>0)S.btWait=Math.max(0,S.btWait-dt);
  for(const pl of S.plots)if(pl&&pl.left>0){pl.left=Math.max(0,pl.left-dt);if(!pl.left){log('Your '+SEEDS.find(x=>x.id==pl.id).n+' is ripe for harvest.');dirty=true}}
  if(S.flames<5&&S.respUsed+S.flames<respCap()){S.flT+=dt;if(S.flT>=300){S.flT=0;S.flames++}}
@@ -727,7 +730,7 @@ function tick(dt){
  S.hp=Math.min(mx,S.hp+mx*(fighting?.004:.03)*dt);
  if(S.resting&&S.hp>=mx*.98){S.resting=false;if(S.exploring)clog('Recovered, you return to the hunt.')}
  if(fighting){cAcc+=dt;while(cAcc>=2&&S.exploring&&!S.resting){cAcc-=2;round()}}
- if(S.stage<LAST&&!S.sec&&S.qi>=req(S.stage)){if(!isMaj(S.stage)||S.stage==0){if(S.auto||S.stage==0)resolveBT()}else if(S.autoT)breakthrough()}
+ if(S.btReady&&S.autoT){S.btReady=false;resolveBT()}else if(S.stage<LAST&&!S.sec&&!S.btReady&&S.qi>=req(S.stage)){if(!isMaj(S.stage)||S.stage==0){if(S.auto||S.stage==0)resolveBT()}else if(S.autoT)breakthrough()}
  if(S.age>=life())die();
 }
 function simulate(sec){const b={qi:S.qi,st:S.stones,hb:S.herbs,stage:S.stage,k:S.kills,age:S.age};
@@ -783,9 +786,9 @@ function upd(){
  $('qiNow').textContent=fmt(S.qi);$('qiReq').textContent=done?'∞':fmt(rq);$('qiRate').textContent=fmt(q);
  $('qiEta').textContent=done?'Immortal':S.qi>=rq?(isMaj(S.stage)?'bottleneck: cultivation full':'ready'):fmtT((rq-S.qi)/q)+' to go';
  const p=done?1:Math.min(1,S.qi/rq);$('qiBar').style.width=p*100+'%';$('ring').setAttribute('stroke-dashoffset',138*(1-p));
- const bt=$('btBtn'),maj=isMaj(S.stage)&&S.stage>0;bt.disabled=done||S.qi<rq||S.dead||S.sec>0||S.btWait>0;
- bt.textContent=done?'Ascended':S.btWait>0?'Meridians recovering · '+fmtT(S.btWait):S.sec>0?'In seclusion · '+fmtT(S.sec):maj?'Enter seclusion for tribulation · '+fmtT(secTime())+' · '+Math.round(chance()*100)+'%':'Break through';
- $('scene').classList.toggle('trib',S.sec>0);if(S.sec>0&&!document.hidden&&performance.now()>nextStrike){strike();nextStrike=performance.now()+1500+Math.random()*3500}$('hint').textContent=S.flames>0?'Spirit flames flicker. Tap them to absorb their qi':S.sec>0?'Tribulation clouds gather · '+fmtT(S.sec):S.exploring?(S.resting?'Recovering from battle':'Out hunting in '+ZONES[S.zone].n):S.mis.some(m=>m.left>0)?'Away on a sect mission':'Gathering qi in quiet seclusion';
+ const bt=$('btBtn'),maj=isMaj(S.stage)&&S.stage>0;bt.disabled=!S.btReady&&(done||S.qi<rq||S.dead||S.sec>0||S.btWait>0);bt.classList.toggle('ready',!!S.btReady);
+ bt.textContent=S.btReady?'Face the heavenly tribulation · '+Math.round(chance()*100)+'%':done?'Ascended':S.btWait>0?'Meridians recovering · '+fmtT(S.btWait):S.sec>0?'In seclusion · '+fmtT(S.sec):maj?'Enter seclusion for tribulation · '+fmtT(secTime())+' · '+Math.round(chance()*100)+'%':'Break through';
+ $('scene').classList.toggle('trib',S.sec>0||!!S.btReady);if((S.sec>0||S.btReady)&&!document.hidden&&performance.now()>nextStrike){strike();nextStrike=performance.now()+1500+Math.random()*3500}$('hint').textContent=S.btReady?'The tribulation clouds have fully gathered. Face the heavenly bolts when you are ready':S.flames>0?'Spirit flames flicker. Tap them to absorb their qi':S.sec>0?'Tribulation clouds gather · '+fmtT(S.sec):S.exploring?(S.resting?'Recovering from battle':'Out hunting in '+ZONES[S.zone].n):S.mis.some(m=>m.left>0)?'Away on a sect mission':'Gathering qi in quiet seclusion';
  for(const a of ARTS){const el=$('art-'+a.id);if(!el)continue;const c=S.cd[a.id]||0;el.disabled=c>0;el.classList.toggle('ready',!c);el.querySelector('small').textContent=c>0?'Ready in '+fmtT(c):'Ready · '+a.d;el.querySelector('i').style.width=(c>0?(1-c/a.cd)*100:100)+'%'}
  S.mis.forEach((m,i)=>{const b=document.querySelector('[data-mis="'+i+'"]');if(b)b.style.width=(1-m.left/m.t)*100+'%';const t=document.querySelector('[data-mist="'+i+'"]');if(t)t.textContent=fmtT(m.left)});
  S.plots.forEach((pl,i)=>{if(!pl||!pl.left)return;const b=document.querySelector('[data-plot="'+i+'"]');if(b)b.style.width=(1-pl.left/pl.t)*100+'%';const t=document.querySelector('[data-plott="'+i+'"]');if(t)t.textContent=fmtT(pl.left)+' left'});
