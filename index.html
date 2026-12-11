@@ -432,8 +432,8 @@ const YPS=1/60; // years per second: one year every minute
 
 const MAJ=[
  {n:'Mortal',zh:'凡人',st:1,life:70,c:'#cdbfa6',p:1},
- {n:'Qi Condensation',zh:'练气',st:9,life:150,c:'#8ec5ff',p:1},
- {n:'Foundation Establishment',zh:'筑基',st:4,life:300,c:'#5f9cff',p:.7},
+ {n:'Qi Condensation',zh:'练气',st:9,life:220,c:'#8ec5ff',p:1},
+ {n:'Foundation Establishment',zh:'筑基',st:4,life:420,c:'#5f9cff',p:.7},
  {n:'Core Formation',zh:'金丹',st:4,life:600,c:'#e9c46a',p:.62},
  {n:'Nascent Soul',zh:'元婴',st:4,life:1200,c:'#c59bff',p:.55},
  {n:'Soul Transformation',zh:'化神',st:4,life:2500,c:'#ff9f6b',p:.5},
@@ -448,7 +448,7 @@ const STG=[];MAJ.forEach((m,mi)=>{for(let k=0;k<m.st;k++)STG.push({mi,k})});
 const LAST=STG.length-1;
 const stName=i=>{const s=STG[i],m=MAJ[s.mi];return m.st==1?m.n:m.st==9?m.n+', layer '+(s.k+1):SUB[s.k]+' '+m.n};
 const isMaj=i=>i<LAST&&STG[i+1].mi!==STG[i].mi;
-const req=i=>60*1.75**i;
+const req=i=>180*1.88**i;
 
 const ROOTS=[
  {n:'Trash Spirit Root',m:.6,w:30},{n:'Five-Element Mixed Root',m:1,w:35},{n:'Three-Element Root',m:1.4,w:20},
@@ -457,15 +457,15 @@ const SUR=['Lin','Han','Wang','Xiao','Mo','Ye','Bai','Su','Gu','Qin','Li','Fang'
 const GIV=['Feng','Yun','Chen','Ming','Xuan','Lan','Jian','Hao','Yu','Ling','Tian','Rou','Shan','Wei'];
 
 const TECH=[
- {id:'breath',n:'Turtle Breathing Art',d:'Qi +30% per level',req:0,c:10,g:1.5,t:'qi',e:l=>1+.3*l,s:l=>'+'+30*l+'%'},
+ {id:'breath',n:'Turtle Breathing Art',d:'Qi +5% per level',req:0,c:10,g:1.5,t:'qi',e:l=>1+.05*l,s:l=>'+'+5*l+'%'},
  {id:'fist',n:'Iron Fist Manual',d:'Attack +25% per level',req:0,c:12,g:1.45,t:'atk',e:l=>1+.25*l,s:l=>'+'+25*l+'%'},
  {id:'body',n:'Copper Skin Body Refining',d:'Health +30% per level',req:0,c:12,g:1.45,t:'hp',e:l=>1+.3*l,s:l=>'+'+30*l+'%'},
- {id:'meridian',n:'Meridian Cleansing Sutra',d:'Qi ×1.15 per level',req:4,c:30,g:1.7,t:'qi',e:l=>1.15**l,s:l=>'×'+(1.15**l).toFixed(2)},
+ {id:'meridian',n:'Meridian Cleansing Sutra',d:'Qi +5% per level',req:4,c:30,g:1.7,t:'qi',e:l=>1+.05*l,s:l=>'+'+5*l+'%'},
  {id:'sword',n:'Azure Cloud Sword Intent',d:'Attack ×1.15 per level',req:10,c:80,g:1.7,t:'atk',e:l=>1.15**l,s:l=>'×'+(1.15**l).toFixed(2)},
- {id:'lotus',n:'Golden Lotus Heart Method',d:'Qi ×1.25 per level',req:14,c:200,g:1.8,t:'qi',e:l=>1.25**l,s:l=>'×'+(1.25**l).toFixed(2)},
+ {id:'lotus',n:'Golden Lotus Heart Method',d:'Qi +8% per level',req:14,c:200,g:1.8,t:'qi',e:l=>1+.08*l,s:l=>'+'+8*l+'%'},
  {id:'vajra',n:'Indestructible Vajra Body',d:'Health ×1.25 per level',req:18,c:200,g:1.75,t:'hp',e:l=>1.25**l,s:l=>'×'+(1.25**l).toFixed(2)},
- {id:'yy',n:'Yin-Yang Reversal Scripture',d:'Qi ×1.4 per level',req:22,c:200,g:1.9,t:'qi',e:l=>1.4**l,s:l=>'×'+fmt(1.4**l)},
- {id:'dao',n:'Primordial Dao Chant',d:'Qi ×1.6 per level',req:30,c:200,g:2,t:'qi',e:l=>1.6**l,s:l=>'×'+fmt(1.6**l)}];
+ {id:'yy',n:'Yin-Yang Reversal Scripture',d:'Qi +10% per level',req:22,c:200,g:1.9,t:'qi',e:l=>1+.1*l,s:l=>'+'+10*l+'%'},
+ {id:'dao',n:'Primordial Dao Chant',d:'Qi +12% per level',req:30,c:200,g:2,t:'qi',e:l=>1+.12*l,s:l=>'+'+12*l+'%'}];
 const BLD=[
  {id:'disciple',n:'Outer Disciple',d:'Gathers spirit stones',req:0,c:15,g:1.15,st:.5},
  {id:'array',n:'Energy Array',d:'Thickens the abode aura: qi +10% per level',req:1,c:60,g:1.4},
@@ -544,7 +544,9 @@ const cqB=()=>isMaj(S.stage)?Math.min(.2,(S.cq||0)/req(S.stage)*.05):0;
 const chance=()=>!isMaj(S.stage)?1:Math.min(.95,MAJ[mi()+1].p+.15*S.pills.bt+.04*up('favor')+S.btBonus+cqB()+curB('bt')+(PE()=='corp'?.1:0));
 const insightGain=()=>Math.floor(S.maxStage**1.6/4)+(S.ascended?60:0);
 const scale=()=>4*1.48**S.stage;
+const TCAP=5,tCap=t=>TCAP*(mi()-STG[t.req].mi+1);
 const techCost=t=>t.c*1.48**t.req*t.g**tl(t.id);
+const bCap=b=>b.id=='array'?5*(mi()+1):Infinity;
 const bldCost=b=>b.c*1.48**b.req*b.g**bl(b.id);
 const pillCost=p=>p.c*1.35**S.stage*(p.id=='bone'?1.3**S.boneN:1)*(p.id=='long'?2**S.longUsed:1);
 const iuCost=u=>Math.ceil(u.c*u.g**up(u.id));
@@ -738,12 +740,12 @@ let cur='tech';
 const ST='<span class="gold">◆</span>',HB='<span class="jade">❀</span>';
 function costBtn(act,id,res,cost,label,locked){return '<button class="btn" data-act="'+act+'" data-id="'+id+'" '+(locked?'disabled':'data-cost="'+res+':'+cost+'"')+'>'+label+' · '+fmt(cost)+' '+(res=='stones'?ST:res=='herbs'?HB:res)+'</button>'}
 function nextLock(list){const l=list.find(x=>S.stage<x.req);return l?'<div class="row lock"><div><h3>'+l.n+'</h3><p>Revealed at '+stName(l.req)+'</p></div></div>':''}
-function buildTech(){$('techList').innerHTML=TECH.filter(t=>S.stage>=t.req).map(t=>{const l=tl(t.id);return '<div class="row"><div><h3>'+t.n+'<span class="lv">Lv '+l+'</span></h3><p>'+t.d+'. Now '+t.s(l)+'.</p></div>'+costBtn('tech',t.id,'stones',techCost(t),l?'Deepen':'Study')+'</div>'}).join('')+nextLock(TECH)}
+function buildTech(){$('techList').innerHTML=TECH.filter(t=>S.stage>=t.req).map(t=>{const l=tl(t.id);const cp=tCap(t);return '<div class="row"><div><h3>'+t.n+'<span class="lv">Lv '+l+' / '+cp+'</span></h3><p>'+t.d+'. Now '+t.s(l)+'.</p></div>'+(l>=cp?'<button class="btn" disabled title="Reach the next major realm to study deeper">Limit of this realm</button>':costBtn('tech',t.id,'stones',techCost(t),l?'Deepen':'Study'))+'</div>'}).join('')+nextLock(TECH)}
 function buildPlots(){$('plotList').innerHTML=S.plots.map((pl,i)=>{if(!pl)return '<div class="plot soil"><h3>Empty plot</h3><p class="dim" style="font-size:14px">Choose a seed to plant.</p>'+SEEDS.map(sd=>costBtn('plant',i+':'+sd.id,'stones',Math.round(scale()*sd.c),sd.n+' · '+fmtT(sd.t))).join('')+'</div>';
   const sd=SEEDS.find(x=>x.id==pl.id);return pl.left>0?'<div class="plot"><h3>'+sd.n+'</h3><p class="dim" style="font-size:14px">Growing. About '+fmt(seedYield(sd))+' herbs at harvest.</p><div class="bar"><i data-plot="'+i+'"></i></div><span class="dim" data-plott="'+i+'"></span></div>':'<div class="plot ripe"><h3>'+sd.n+'</h3><p class="jade" style="font-size:14px">Ripe: '+fmt(seedYield(sd))+' herbs.</p><button class="btn pri" data-act="harvest" data-id="'+i+'">Harvest</button></div>'}).join('')
  +(S.plots.length<6?'<div class="plot"><h3>New plot</h3><p class="dim" style="font-size:14px">Clear more land for the garden. Up to 6 plots.</p>'+costBtn('plotbuy','x','stones',plotCost(),'Clear land')+'</div>':'')}
 function buildSect(){buildPlots();$('sectList').innerHTML=BLD.filter(b=>S.stage>=b.req).map(b=>{const n=bl(b.id);let out=b.st?fmt(b.st*1.4**S.stage*fort())+' stones/s each':'';if(b.hb)out+=(out?', ':'')+fmt(b.hb*1.3**S.stage*fort())+' herbs/s each';if(b.id=='array')out='Qi +'+10*n+'% in total';
-  return '<div class="row"><div><h3>'+b.n+'<span class="lv">×'+n+'</span></h3><p>'+b.d+'. '+out+'.</p></div>'+costBtn('bld',b.id,'stones',bldCost(b),'Recruit')+'</div>'}).join('')+nextLock(BLD)}
+  return '<div class="row"><div><h3>'+b.n+'<span class="lv">×'+n+'</span></h3><p>'+b.d+'. '+out+'.</p></div>'+(bl(b.id)>=bCap(b)?'<button class="btn" disabled>Limit of this realm ('+bCap(b)+')</button>':costBtn('bld',b.id,'stones',bldCost(b),b.id=='array'?'Strengthen':'Recruit'))+'</div>'}).join('')+nextLock(BLD)}
 function buildAlch(){const full=S.furn.length>=furnN();
  $('furnList').innerHTML=Array.from({length:furnN()},(_,i)=>{const f=S.furn[i];if(!f)return '<div class="row"><div><h3>Furnace '+(i+1)+'</h3><p>Cold and waiting.</p></div></div>';const p=PILLS.find(x=>x.id==f.id);return '<div class="row"><div><h3>'+p.n+'</h3><div class="bar prog"><i data-furn="'+i+'"></i></div></div><span class="dim" data-furnt="'+i+'"></span></div>'}).join('');
  const ws=RAR.map((r,i)=>r.w*(1+.3*alchRank())**i),wt=ws.reduce((x,y)=>x+y);
@@ -818,7 +820,8 @@ function upd(){
 const tz=f=>{let z=0;ZONES.forEach((x,i)=>{if(x.s<=f-1)z=i});return ZONES[z]};
 const foeHP=f=>12*1.42**(f-1);
 function diff(f){const r=pATK()/foeHP(f);return r>1.2?['Easy','jade']:r>.5?['Fair','']:r>.2?['Hard','gold']:['Deadly','red']}
-function trialRewards(f,first){const s=f-1,k=first?1:.4;return{st:4*1.48**s*80*k,hb:1.5*1.35**s*40*k,ore:Math.ceil((5+f)*k)}}
+function easyRun(){let n=0;const a=pATK();while(n<200&&a/foeHP(S.trial+n+1)>1.2)n++;return n}
+function trialRewards(f,first){const s=f-1,k=first?1:.4;return{st:4*1.48**s*3200*k,hb:1.5*1.35**s*1600*k,ore:Math.ceil((5+f)*k)}}
 const RN=['I','II','III','IV','V'];
 const SKL=[
  {id:'sword',el:'Metal',n:'Flying Sword Array',d:l=>'+1 homing flying sword in every volley.'},
@@ -937,7 +940,7 @@ function boom(x,y,R,d){for(const e of T.E)if(Math.hypot(e.x-x,e.y-y)<R+e.r)dmgE(
 function nearest(x,y){x=x??T.p.x;y=y??T.p.y;let b=null,bd=1e9;for(const e of T.E){if(e.hp<=0||e.x<-10||e.x>TW+10||e.y<-10||e.y>TH+10)continue;const d=Math.hypot(e.x-x,e.y-y);if(d<bd){bd=d;b=e}}return b}
 const onScreen=()=>T.E.filter(e=>e.hp>0&&e.x>-10&&e.x<TW+10&&e.y>-10&&e.y<TH+10).sort((a,b)=>Math.hypot(a.x-T.p.x,a.y-T.p.y)-Math.hypot(b.x-T.p.x,b.y-T.p.y));
 function kill(e){T.kills++;addStat('k');goal('kill');const v=e.k=='elite'?6:e.k=='brute'?2:e.k=='boss'?0:1;if(v)T.O.push({x:e.x,y:e.y,v});if(e.k!='boss'&&!T.O.some(o=>o.m)&&!(T.vac>0)&&Math.random()<(e.k=='elite'?.3:e.k=='brute'?.03:.008))T.O.push({x:e.x+10,y:e.y-6,v:0,m:1});if(e.k!='boss'&&T.O.filter(o=>o.h).length<2&&Math.random()<(e.k=='elite'?.25:e.k=='brute'?.05:.015))T.O.push({x:e.x-10,y:e.y+6,v:0,h:1,a:Math.random()*6});
- T.st+=4*1.48**T.s*(e.k=='elite'?3:e.k=='boss'?0:.25);if(e.k=='elite')T.ore++;T.FX.push({k:'ink',x:e.x,y:e.y,r:e.r,l:.5});if(e.k=='boss'){shake(1,15);sfx('gong');tEnd(true)}}
+ T.st+=120*1.48**T.s*(e.k=='elite'?3:e.k=='boss'?0:.25);if(e.k=='elite')T.ore++;T.FX.push({k:'ink',x:e.x,y:e.y,r:e.r,l:.5});if(e.k=='boss'){shake(1,15);sfx('gong');tEnd(true)}}
 function tStep(dt){const p=T.p,K=T.keys;T.t+=dt;if(T.shk>0)T.shk-=dt;
  let mx=0,my=0;if(K.arrowleft||K.a||K.q)mx--;if(K.arrowright||K.d)mx++;if(K.arrowup||K.w||K.z)my--;if(K.arrowdown||K.s)my++;
  if(T.joy){const dx=T.joy.x-T.joy.ox,dy=T.joy.y-T.joy.oy,l=Math.hypot(dx,dy);if(l>6){mx=dx/l*Math.min(1,l/40);my=dy/l*Math.min(1,l/40)}}else{const l=Math.hypot(mx,my);if(l){mx/=l;my/=l}}
@@ -1045,9 +1048,9 @@ const WU=[{id:'as',n:'Swift Edge',max:10,c:l=>4+3*l,d:l=>'Swords, fire and light
  {id:'pj',n:'Sword Light Division',max:3,c:l=>[40,100,200][l],d:l=>l?'+'+l+' flying sword'+(l>1?'s':'')+' in every volley.':'Each level adds a flying sword to every volley.'}];
 const wu=id=>(S.meta.wu&&S.meta.wu[id])||0;
 let RF=0;
-function buildTrial(){if(!RF||RF>S.trial)RF=S.trial;const rr=RF?trialRewards(RF,false):null;const f=S.trial+1,z=tz(f),[dl,dc]=diff(f),r=trialRewards(f,true),sw=S.trial?trialRewards(S.trial,false):null,w=S.meta.wpn||0,oc=3+2*w;
+function buildTrial(){if(!RF||RF>S.trial)RF=S.trial;const ez=easyRun();const rr=RF?trialRewards(RF,false):null;const f=S.trial+1,z=tz(f),[dl,dc]=diff(f),r=trialRewards(f,true),sw=S.trial?trialRewards(S.trial,false):null,w=S.meta.wpn||0,oc=3+2*w;
  $('trialBox').innerHTML='<div class="tcard tz" style="--zimg:url('+ZIMG[tzi(f)]+')"><div class="dim">Next floor</div><h2>Floor '+f+' · '+z.n+'</h2><p>Guardian: '+z.b+'. Difficulty <b class="'+dc+'">'+dl+'</b>: your attack '+fmt(pATK())+' against foes with '+fmt(foeHP(f))+' health.</p><p class="dim">First clear: '+fmt(r.st)+' stones, '+fmt(r.hb)+' herbs, '+r.ore+' spirit ore, and +3% qi, stones and herbs for this life.</p><button class="btn pri" data-act="tenter">Enter the secret realm</button>'
- +'<p class="dim" style="margin-top:8px">Floors cleared this life: '+S.trial+' · gains +'+3*S.trial+'%</p>'+(sw?'<button class="btn" data-act="sweep" id="swBtn">Sweep floor '+S.trial+' · '+fmt(sw.st)+' stones, '+sw.ore+' ore</button><p class="dim" id="tokTxt"></p>':'')+'</div>'
+ +'<p class="dim" style="margin-top:8px">Floors cleared this life: '+S.trial+' · gains +'+3*S.trial+'%</p>'+(ez?'<button class="btn pri" data-act="tconq">Conquer floor'+(ez>1?'s '+(S.trial+1)+'–'+(S.trial+ez):' '+(S.trial+1))+' instantly</button><p class="dim" style="font-size:14px">These floors are Easy for you now. You collect their first-clear rewards at once.</p>':'')+(sw?'<button class="btn" data-act="sweep" id="swBtn">Sweep floor '+S.trial+' · '+fmt(sw.st)+' stones, '+sw.ore+' ore</button><p class="dim" id="tokTxt"></p>':'')+'</div>'
  +(RF?'<div class="tcard tz" style="--zimg:url('+ZIMG[tzi(RF)]+')"><div class="dim">Cleared floors</div><h2>Run a floor again</h2><p>Fight through a floor you have already conquered, for its rewards or for practice. No token needed.</p><label class="dim" for="replayF">Floor</label><select id="replayF" style="font:inherit;padding:6px 8px;min-width:220px">'+Array.from({length:S.trial},(_,i)=>S.trial-i).map(n=>'<option value="'+n+'"'+(n==RF?' selected':'')+'>Floor '+n+' · '+tz(n).n+'</option>').join('')+'</select><p class="dim">Victory: '+fmt(rr.st)+' stones, '+fmt(rr.hb)+' herbs, '+rr.ore+' spirit ore, plus whatever you gather on the way. Guardian: '+tz(RF).b+'.</p><button class="btn" data-act="treplay">Enter floor '+RF+'</button></div>':'')
  +'<div class="tcard"><div style="display:flex;gap:14px;align-items:center"><img src="img/s-sword.png" alt="" style="width:64px;height:64px;object-fit:contain;flex:none"><div><div class="dim">Spirit weapon · kept across lives</div><h2>Azure Frost Sword +'+w+'</h2></div></div><p>Attack ×'+(1.08**w).toFixed(2)+' in every battle. '+(w>=25?'Twice awakened: +2 flying swords in the secret realm.':w>=10?'Awakened: +1 flying sword in the secret realm. Second awakening at +25.':'Awakens at +10, adding a flying sword to every volley.')+'</p><p class="dim">Spirit ore: <b class="jade">'+fmt(S.meta.ore||0)+'</b>. Elites and floor clears drop it.</p>'+costBtn('refine','w','ore',oc,'Refine')+'</div>'
  +'<div class="tcard"><div class="dim">Sword arts · kept across lives</div><h2>Secret Realm training</h2><p class="dim">Paid in spirit ore. They only apply inside the secret realm.</p>'+WU.map(w=>{const l=wu(w.id);return '<div class="row" style="align-self:stretch"><div><h3>'+w.n+' <span class="dim" style="font-size:14px">'+l+'/'+w.max+'</span></h3><p>'+(l?w.d(l):'Untrained.')+(l<w.max?' <span class="dim">Next: '+w.d(l+1)+'</span>':'')+'</p></div>'+(l>=w.max?'<button class="btn" disabled>Mastered</button>':costBtn('wup',w.id,'ore',w.c(l),'Train'))+'</div>'}).join('')+'</div>'}
@@ -1058,6 +1061,8 @@ const ACT={
  cloud:id=>{if(CLOUD[id])CLOUD[id]()},
  bt:breakthrough,
  tenter:()=>trialOpen(S.trial+1),
+ tconq:()=>{const n=easyRun();if(!n)return;let st=0,hb=0,ore=0,cu=[];const from=S.trial+1;for(let i=0;i<n;i++){const f=S.trial+1,r=trialRewards(f,true);st+=r.st;hb+=r.hb;ore+=r.ore;S.trial=f;if(f%5==0)cu.push(gainCurio())}
+  S.stones+=st;S.herbs+=hb;S.meta.ore=(S.meta.ore||0)+ore;log('You sweep through floor'+(n>1?'s '+from+'–'+S.trial:' '+from)+' of the secret realm without breaking stride: +'+fmt(st)+' stones, +'+fmt(hb)+' herbs, +'+ore+' spirit ore'+(cu.length?', and '+cu.join(', '):'')+'.','m-good');sfx('up');build()},
  treplay:()=>{if(RF>=1&&RF<=S.trial)trialOpen(RF)},
  flame:()=>{if(S.flames<1)return;S.flames--;S.respUsed++;addStat('f');goal('flame');sfx('chime');const g=qiRate()*240,st=scale()*3;S.qi+=g;S.stones+=st;let m='Respira: +'+fmt(g)+' qi, +'+fmt(st)+' stones';if(Math.random()<.03)m+='. Within the flame you find a curio: '+gainCurio();$('ticker').textContent=m+'.';
   const sc=$('scene'),f=document.createElement('span');f.className='float';f.textContent='+'+fmt(g)+' qi';f.style.left='44%';f.style.top='40%';sc.append(f);setTimeout(()=>f.remove(),1000)},
@@ -1083,8 +1088,8 @@ const ACT={
   if(m.rare&&Math.random()<m.rare){const x=Math.random();if(x<.4)r+=', and a curio: '+gainCurio();else if(x<.7){invAdd('bt',1);r+=', and a Fine Heaven-Defying Pill'}else{const t=pick(TECH.filter(t=>S.stage>=t.req));S.tech[t.id]=tl(t.id)+1;r+=', and a jade slip that raises '+t.n+' to level '+tl(t.id);buildTech()}}
   log(r+'.','m-good');buildMis()},
  tab:id=>{cur=id;document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.id==id));document.querySelectorAll('.pnl').forEach(p=>p.hidden=p.id!='p-'+id);if(id=='log')buildLog();if(id=='rein')buildRein();try{localStorage.setItem(KEY+'-tab',id)}catch(e){}upd()},
- tech:id=>{const t=TECH.find(x=>x.id==id),c=techCost(t);if(S.stones<c)return;S.stones-=c;S.tech[id]=tl(id)+1;buildTech()},
- bld:id=>{const b=BLD.find(x=>x.id==id),c=bldCost(b);if(S.stones<c)return;S.stones-=c;S.bld[id]=bl(id)+1;buildSect()},
+ tech:id=>{const t=TECH.find(x=>x.id==id),c=techCost(t);if(S.stones<c||tl(id)>=tCap(t))return;S.stones-=c;S.tech[id]=tl(id)+1;buildTech()},
+ bld:id=>{const b=BLD.find(x=>x.id==id),c=bldCost(b);if(S.stones<c||bl(id)>=bCap(b))return;S.stones-=c;S.bld[id]=bl(id)+1;buildSect()},
  pill:id=>{const p=PILLS.find(x=>x.id==id),c=pillCost(p);if(S.herbs<c||S.furn.length>=furnN())return;S.herbs-=c;S.furn.push({id,left:p.t,t:p.t});if(id=='long')S.longUsed++;buildAlch()},
  zone:id=>{S.zone=+id;S.foe=null;buildZones()},
  explore:()=>{S.exploring=!S.exploring;S.foe=null;clog(S.exploring?'You set out for '+ZONES[S.zone].n+'.':'You return to your cave.')},
