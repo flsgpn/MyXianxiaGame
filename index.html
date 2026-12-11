@@ -266,8 +266,7 @@ textarea{width:100%;min-height:90px;background:#110d0a;color:var(--ink);border:1
         <div id="cloudIn">
           <input id="cloudEmail" type="email" autocomplete="email" placeholder="your email" style="font:inherit;padding:6px 8px;width:100%;max-width:280px;box-sizing:border-box">
           <button class="btn" data-act="cloud" data-id="send">Email me a sign-in link</button>
-          <div style="margin-top:6px"><input id="cloudCode" inputmode="numeric" autocomplete="one-time-code" placeholder="6-digit code" style="font:inherit;padding:6px 8px;width:130px">
-          <button class="btn" data-act="cloud" data-id="code">Sign in with code</button></div>
+
         </div>
         <div id="cloudOut" style="display:none"><button class="btn" data-act="cloud" data-id="out">Sign out of cloud save</button></div>
         <p class="dim" id="cloudNote" style="font-size:14px;margin:6px 0 0"></p>
@@ -1006,7 +1005,7 @@ async function supaUser(u){const sb=CS.sb;
 const CLOUD={
  send:()=>{const em=$('cloudEmail').value.trim();if(!/^\S+@\S+\.\S+$/.test(em)){$('cloudNote').textContent='Enter a valid email address.';return}
   $('cloudNote').textContent='Sending…';CS.sb.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.origin+location.pathname}}).then(r=>{
-   $('cloudNote').textContent=r.error?'Could not send: '+r.error.message:'Check your email. Open the link on this device, or type the 6-digit code from the email below.'})},
+   $('cloudNote').textContent=r.error?'Could not send: '+r.error.message:'Check your email and open the sign-in link on this device.'})},
  code:()=>{const em=$('cloudEmail').value.trim(),t=$('cloudCode').value.trim();if(!em||!t){$('cloudNote').textContent='Enter your email and the code from the email.';return}
   CS.sb.auth.verifyOtp({email:em,token:t,type:'email'}).then(r=>{$('cloudNote').textContent=r.error?'That code did not work: '+r.error.message:''})},
  out:()=>{CS.sb.auth.signOut().then(()=>{$('cloudNote').textContent='Signed out. This device keeps its own save.'})}};
