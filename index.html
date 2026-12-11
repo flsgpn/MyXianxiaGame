@@ -47,7 +47,7 @@ p{margin:0}.dim{color:var(--dim)}.gold{color:var(--gold)}.jade{color:var(--jade)
 <header class="top">
   <div class="seal zh" aria-hidden="true">仙</div>
   <h1>Path to Immortality</h1>
-  <div class="who"><div id="hName" class="ser" style="font-size:17px"></div><div class="dim" id="hLife"></div></div>
+  <div class="who"><button id="hName" class="ser" data-act="rename" title="Change name" aria-label="Change your name" style="font-size:17px;background:none;border:0;padding:0;color:inherit;cursor:pointer;text-align:left"></button><div class="dim" id="hLife"></div></div>
 </header>
 
 <style>
@@ -394,6 +394,7 @@ textarea{background:#f3e9d4;color:var(--ink);border-color:var(--line);border-rad
 .topt:hover,.topt:focus-visible{border-color:#a83a22}
 #trial .bar{background:#0d0704}
 @media(max-width:760px){.top{margin:8px 8px 0}.hero{padding:10px 8px 0}.tabs,main{margin-left:8px;margin-right:8px}}
+#hName::after{content:' \270E';font-size:13px;opacity:.45}#hName:hover::after{opacity:.9}
 </style>
 <script>
 {
@@ -494,7 +495,7 @@ const IU=[
 
 const newMeta=()=>({insight:0,up:{},lives:1,best:0,asc:0,wpn:0,ore:0,cur:{},alch:0});
 function rollRoot(meta,first){const f=(meta.up.fate||0);const ws=ROOTS.map((r,i)=>first&&i==0?0:r.w*(1+.5*f)**i);let x=Math.random()*ws.reduce((a,b)=>a+b);for(let i=0;i<ws.length;i++){x-=ws[i];if(x<=0)return i}return 1}
-function fresh(meta,first){return{v:1,name:pick(SUR)+' '+pick(GIV),qi:0,stones:0,herbs:0,stage:0,maxStage:0,age:16,lifeBonus:0,root:rollRoot(meta,first),tech:{},bld:{},pills:{bt:0},bone:0,longUsed:0,injury:0,buff:0,hp:null,zone:0,exploring:false,resting:false,auto:true,autoT:true,autoZ:true,trial:0,tokens:3,tokT:0,path:null,inv:{},boneN:0,btN:0,btBonus:0,btWait:0,flames:1,flT:0,respUsed:0,pillUsed:0,day:'',plots:[null,null],shop:[],sec:0,moon:0,cd:{},mis:[],board:[],furn:[],pet:0,nextEvent:240,foe:null,log:[],kills:0,dead:false,ascended:false,meta,last:Date.now()}}
+function fresh(meta,first){return{v:1,name:(meta&&meta.keepName)||pick(SUR)+' '+pick(GIV),qi:0,stones:0,herbs:0,stage:0,maxStage:0,age:16,lifeBonus:0,root:rollRoot(meta,first),tech:{},bld:{},pills:{bt:0},bone:0,longUsed:0,injury:0,buff:0,hp:null,zone:0,exploring:false,resting:false,auto:true,autoT:true,autoZ:true,trial:0,tokens:3,tokT:0,path:null,inv:{},boneN:0,btN:0,btBonus:0,btWait:0,flames:1,flT:0,respUsed:0,pillUsed:0,day:'',plots:[null,null],shop:[],sec:0,moon:0,cd:{},mis:[],board:[],furn:[],pet:0,nextEvent:240,foe:null,log:[],kills:0,dead:false,ascended:false,meta,last:Date.now()}}
 
 let S;
 const KEY='xianxia-idle-v1';
@@ -928,6 +929,8 @@ function buildTrial(){if(!RF||RF>S.trial)RF=S.trial;const rr=RF?trialRewards(RF,
  +'<div class="tcard"><div class="dim">Sword arts · kept across lives</div><h2>Secret Realm training</h2><p class="dim">Paid in spirit ore. They only apply inside the secret realm.</p>'+WU.map(w=>{const l=wu(w.id);return '<div class="row" style="align-self:stretch"><div><h3>'+w.n+' <span class="dim" style="font-size:14px">'+l+'/'+w.max+'</span></h3><p>'+(l?w.d(l):'Untrained.')+(l<w.max?' <span class="dim">Next: '+w.d(l+1)+'</span>':'')+'</p></div>'+(l>=w.max?'<button class="btn" disabled>Mastered</button>':costBtn('wup',w.id,'ore',w.c(l),'Train'))+'</div>'}).join('')+'</div>'}
 /* ---------- input ---------- */
 const ACT={
+ rename:()=>{const kp=!!S.meta.keepName;modal('Change your name','<p><label for="nmIn">Name</label></p><input id="nmIn" maxlength="24" autocomplete="off" style="font:inherit;padding:8px;width:100%;box-sizing:border-box"><label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:15px"><input type="checkbox" id="nmKeep"'+(kp?' checked':'')+'> Keep this name in future lives</label><p class="dim" id="nmMsg" style="font-size:14px"></p>',
+  [['Save',()=>{const v=$('nmIn').value.replace(/[<>&"]/g,'').replace(/\s+/g,' ').trim();if(!v){$('nmMsg').textContent='Enter a name.';return false}S.name=v;S.meta.keepName=$('nmKeep').checked?v:'';log('You take the name '+v+'.');build();save();dirty=true},'pri'],['Random name',()=>{$('nmIn').value=pick(SUR)+' '+pick(GIV);return false}],['Cancel',null]]);$('nmIn').value=S.name;setTimeout(()=>{$('nmIn').focus();$('nmIn').select()},60)},
  cloud:id=>{if(CLOUD[id])CLOUD[id]()},
  bt:breakthrough,
  tenter:()=>trialOpen(S.trial+1),
