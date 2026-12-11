@@ -817,12 +817,12 @@ function kill(e){T.kills++;const v=e.k=='elite'?6:e.k=='brute'?2:e.k=='boss'?0:1
 function tStep(dt){const p=T.p,K=T.keys;T.t+=dt;
  let mx=0,my=0;if(K.arrowleft||K.a||K.q)mx--;if(K.arrowright||K.d)mx++;if(K.arrowup||K.w||K.z)my--;if(K.arrowdown||K.s)my++;
  if(T.joy){const dx=T.joy.x-T.joy.ox,dy=T.joy.y-T.joy.oy,l=Math.hypot(dx,dy);if(l>6){mx=dx/l*Math.min(1,l/40);my=dy/l*Math.min(1,l/40)}}else{const l=Math.hypot(mx,my);if(l){mx/=l;my/=l}}
- const spd=170*(1+.12*SL('step'));if(mx||my){const l=Math.hypot(mx,my);p.fx=mx/l;p.fy=my/l}if(p.dcd>0)p.dcd-=dt;
+ const spd=170*(1+.12*SL('step'))*(1+.05*wu('ms'));if(mx||my){const l=Math.hypot(mx,my);p.fx=mx/l;p.fy=my/l}if(p.dcd>0)p.dcd-=dt;
  if(p.dashT>0){p.dashT-=dt;p.x=Math.max(12,Math.min(TW-12,p.x+p.dvx*dt));p.y=Math.max(12,Math.min(TH-12,p.y+p.dvy*dt));p.gT=(p.gT||0)-dt;if(p.gT<=0){p.gT=.025;T.FX.push({k:'ghost',x:p.x,y:p.y,t:p.tilt||0,l:.28})}}
  else{p.dx=mx;p.x=Math.max(12,Math.min(TW-12,p.x+mx*spd*dt));p.y=Math.max(12,Math.min(TH-12,p.y+my*spd*dt))}
  p.mx=p.base*(1+.15*SL('vine'));const reg=.01*SL('vine')+(S.path=='corp'?.008:0);if(reg)p.hp=Math.min(p.mx,p.hp+p.mx*reg*dt);if(p.inv>0)p.inv-=dt;
  if(SL('bell')&&!p.sh){p.shT+=dt;if(p.shT>=9-1.2*SL('bell')){p.sh=1;p.shT=0}}
- const atk=pATK();
+ const atk=pATK(),aspd=1+.06*wu('as');
  T.spawn-=dt;if(T.spawn<=0){T.spawn=T.bossOn?2.4:Math.max(.3,.95-T.t*.01);const n=1+Math.floor(Math.random()*(1+T.t/30));for(let i=0;i<n;i++)spawnE(pickType())}
  T.elT-=dt;if(T.elT<=0&&!T.bossOn){T.elT=22;spawnE('elite')}
  if(!T.bossOn&&T.t>=75){T.bossOn=true;spawnE('boss');T.FX.push({k:'banner',l:2.5})}
@@ -833,10 +833,10 @@ function tStep(dt){const p=T.p,K=T.keys;T.t+=dt;
   if(d<e.r+40&&pHit(e.x,e.y,e.r*.75))hurt(e.dmg)}
  for(const b of T.B){b.x+=b.vx*dt;b.y+=b.vy*dt;b.l-=dt;if(Math.abs(b.x-p.x)<40&&Math.abs(b.y-p.y)<40&&pHit(b.x,b.y,b.r)){hurt(b.dmg);b.l=0}}
  T.B=T.B.filter(b=>b.l>0&&b.x>-30&&b.x<TW+30&&b.y>-30&&b.y<TH+30);
- T.cd.shot-=dt;if(T.cd.shot<=0){const tg=nearest();if(tg){T.cd.shot=.7*.9**SL('edge');const n=1+SL('sword')+((S.meta.wpn||0)>=10)+((S.meta.wpn||0)>=25),a0=Math.atan2(tg.y-p.y,tg.x-p.x);
+ T.cd.shot-=dt*aspd;if(T.cd.shot<=0){const tg=nearest();if(tg){T.cd.shot=.7*.9**SL('edge');const n=1+SL('sword')+((S.meta.wpn||0)>=10)+((S.meta.wpn||0)>=25)+wu('pj'),a0=Math.atan2(tg.y-p.y,tg.x-p.x);
   const L=onScreen().slice(0,n);for(let i=0;i<n;i++){const a=a0+(i-(n-1)/2)*.5;T.P.push({x:p.x,y:p.y,vx:Math.cos(a)*440,vy:Math.sin(a)*440,dmg:atk*(1+.25*SL('edge')),l:1.8,k:'sw',tg:L[i%L.length]})}}else T.cd.shot=.1}
- if(SL('fire')){T.cd.fire-=dt;if(T.cd.fire<=0){const tg=nearest();if(tg){T.cd.fire=2.6-.3*SL('fire');const a=Math.atan2(tg.y-p.y,tg.x-p.x);T.P.push({x:p.x,y:p.y,vx:Math.cos(a)*300,vy:Math.sin(a)*300,dmg:atk*(1.5+.5*SL('fire')),l:1.6,k:'fb'})}else T.cd.fire=.2}}
- if(SL('thunder')){T.cd.thunder-=dt;if(T.cd.thunder<=0){T.cd.thunder=3;T.E.filter(e=>e.x>0&&e.x<TW&&e.y>0&&e.y<TH).sort(()=>Math.random()-.5).slice(0,SL('thunder')+1).forEach(e=>{dmgE(e,atk*3);T.FX.push({k:'bolt',x:e.x,y:e.y,l:.3})})}}
+ if(SL('fire')){T.cd.fire-=dt*aspd;if(T.cd.fire<=0){const tg=nearest();if(tg){T.cd.fire=2.6-.3*SL('fire');const a=Math.atan2(tg.y-p.y,tg.x-p.x);T.P.push({x:p.x,y:p.y,vx:Math.cos(a)*300,vy:Math.sin(a)*300,dmg:atk*(1.5+.5*SL('fire')),l:1.6,k:'fb'})}else T.cd.fire=.2}}
+ if(SL('thunder')){T.cd.thunder-=dt*aspd;if(T.cd.thunder<=0){T.cd.thunder=3;T.E.filter(e=>e.x>0&&e.x<TW&&e.y>0&&e.y<TH).sort(()=>Math.random()-.5).slice(0,SL('thunder')+1).forEach(e=>{dmgE(e,atk*3);T.FX.push({k:'bolt',x:e.x,y:e.y,l:.3})})}}
  for(const q of T.P){if(q.k=='sw'){if(!q.tg||q.tg.hp<=0)q.tg=nearest(q.x,q.y);if(q.tg){const cur=Math.atan2(q.vy,q.vx);let d=Math.atan2(q.tg.y-q.y,q.tg.x-q.x)-cur;d=Math.atan2(Math.sin(d),Math.cos(d));const m=11*dt,na=cur+Math.max(-m,Math.min(m,d)),sp=Math.min(620,Math.hypot(q.vx,q.vy)+500*dt);q.vx=Math.cos(na)*sp;q.vy=Math.sin(na)*sp}}
   q.x+=q.vx*dt;q.y+=q.vy*dt;q.l-=dt;for(const e of T.E){if(e.hp<=0)continue;if(Math.hypot(e.x-q.x,e.y-q.y)<e.r+5){if(q.k=='fb')boom(q.x,q.y,70+10*SL('fire'),q.dmg);else dmgE(e,q.dmg);q.l=0;break}}}
  T.P=T.P.filter(q=>q.l>0);
@@ -844,7 +844,7 @@ function tStep(dt){const p=T.p,K=T.keys;T.t+=dt;
  const fr=SL('frost');if(fr){const R=70+15*fr;for(const e of T.E)if(Math.hypot(e.x-p.x,e.y-p.y)<R+e.r){e.hp-=atk*.45*fr*dt;e.slow=.3}}
  for(const e of T.E)if(e.hp<=0&&!e.dead){e.dead=1;kill(e)}
  T.E=T.E.filter(e=>!e.dead);
- const mag=70+35*SL('step');if(T.vac>0)T.vac-=dt;for(const o of T.O){const dx=p.x-o.x,dy=p.y-o.y,d=Math.hypot(dx,dy)||1,pull=T.vac>0&&!o.m;if(d<mag||pull){const sp=pull?Math.max(520,d*2.6):380;o.x+=dx/d*Math.min(d,sp*dt);o.y+=dy/d*Math.min(d,sp*dt)}if(d<14+(o.m?6:0)){o.g=1;if(o.m){T.vac=2.5;T.FX.push({k:'vac',x:p.x,y:p.y,l:.9})}else if(o.h){const hv=Math.min(p.mx-p.hp,p.mx*.25);p.hp+=hv;T.FX.push({k:'heal',l:.8,n:Math.round(hv)})}else T.xp+=o.v}}
+ const mag=70+35*SL('step')+18*wu('pr');if(T.vac>0)T.vac-=dt;for(const o of T.O){const dx=p.x-o.x,dy=p.y-o.y,d=Math.hypot(dx,dy)||1,pull=T.vac>0&&!o.m;if(d<mag||pull){const sp=pull?Math.max(520,d*2.6):380;o.x+=dx/d*Math.min(d,sp*dt);o.y+=dy/d*Math.min(d,sp*dt)}if(d<14+(o.m?6:0)){o.g=1;if(o.m){T.vac=2.5;T.FX.push({k:'vac',x:p.x,y:p.y,l:.9})}else if(o.h){const hv=Math.min(p.mx-p.hp,p.mx*.25);p.hp+=hv;T.FX.push({k:'heal',l:.8,n:Math.round(hv)})}else T.xp+=o.v}}
  T.O=T.O.filter(o=>!o.g);
  for(const f of T.FX)f.l-=dt;T.FX=T.FX.filter(f=>f.l>0);
  if(p.hp<=0){tEnd(false);return}
@@ -912,10 +912,16 @@ addEventListener('resize',()=>{if(T)tResize()});
 cv.addEventListener('pointerdown',e=>{if(!T)return;cv.setPointerCapture(e.pointerId);T.joy={ox:e.clientX,oy:e.clientY,x:e.clientX,y:e.clientY}});
 cv.addEventListener('pointermove',e=>{if(T&&T.joy){T.joy.x=e.clientX;T.joy.y=e.clientY}});
 const jEnd=()=>{if(T)T.joy=null};cv.addEventListener('pointerup',jEnd);cv.addEventListener('pointercancel',jEnd);
+const WU=[{id:'as',n:'Swift Edge',max:10,c:l=>4+3*l,d:l=>'Swords, fire and lightning strike '+(l*6)+'% faster.'},
+ {id:'ms',n:'Wind-Treading Steps',max:10,c:l=>4+3*l,d:l=>'Move '+(l*5)+'% faster.'},
+ {id:'pr',n:'Qi-Gathering Field',max:10,c:l=>3+2*l,d:l=>'Qi orbs drift to you from '+(70+18*l)+' paces away.'},
+ {id:'pj',n:'Sword Light Division',max:3,c:l=>[40,100,200][l],d:l=>l?'+'+l+' flying sword'+(l>1?'s':'')+' in every volley.':'Each level adds a flying sword to every volley.'}];
+const wu=id=>(S.meta.wu&&S.meta.wu[id])||0;
 function buildTrial(){const f=S.trial+1,z=tz(f),[dl,dc]=diff(f),r=trialRewards(f,true),sw=S.trial?trialRewards(S.trial,false):null,w=S.meta.wpn||0,oc=3+2*w;
  $('trialBox').innerHTML='<div class="tcard tz" style="--zimg:url('+ZIMG[tzi(f)]+')"><div class="dim">Next floor</div><h2>Floor '+f+' · '+z.n+'</h2><p>Guardian: '+z.b+'. Difficulty <b class="'+dc+'">'+dl+'</b>: your attack '+fmt(pATK())+' against foes with '+fmt(foeHP(f))+' health.</p><p class="dim">First clear: '+fmt(r.st)+' stones, '+fmt(r.hb)+' herbs, '+r.ore+' spirit ore, and +3% qi, stones and herbs for this life.</p><button class="btn pri" data-act="tenter">Enter the secret realm</button>'
  +'<p class="dim" style="margin-top:8px">Floors cleared this life: '+S.trial+' · gains +'+3*S.trial+'%</p>'+(sw?'<button class="btn" data-act="sweep" id="swBtn">Sweep floor '+S.trial+' · '+fmt(sw.st)+' stones, '+sw.ore+' ore</button><p class="dim" id="tokTxt"></p>':'')+'</div>'
- +'<div class="tcard"><div style="display:flex;gap:14px;align-items:center"><img src="img/s-sword.png" alt="" style="width:64px;height:64px;object-fit:contain;flex:none"><div><div class="dim">Spirit weapon · kept across lives</div><h2>Azure Frost Sword +'+w+'</h2></div></div><p>Attack ×'+(1.08**w).toFixed(2)+' in every battle. '+(w>=25?'Twice awakened: +2 flying swords in the secret realm.':w>=10?'Awakened: +1 flying sword in the secret realm. Second awakening at +25.':'Awakens at +10, adding a flying sword to every volley.')+'</p><p class="dim">Spirit ore: <b class="jade">'+fmt(S.meta.ore||0)+'</b>. Elites and floor clears drop it.</p>'+costBtn('refine','w','ore',oc,'Refine')+'</div>'}
+ +'<div class="tcard"><div style="display:flex;gap:14px;align-items:center"><img src="img/s-sword.png" alt="" style="width:64px;height:64px;object-fit:contain;flex:none"><div><div class="dim">Spirit weapon · kept across lives</div><h2>Azure Frost Sword +'+w+'</h2></div></div><p>Attack ×'+(1.08**w).toFixed(2)+' in every battle. '+(w>=25?'Twice awakened: +2 flying swords in the secret realm.':w>=10?'Awakened: +1 flying sword in the secret realm. Second awakening at +25.':'Awakens at +10, adding a flying sword to every volley.')+'</p><p class="dim">Spirit ore: <b class="jade">'+fmt(S.meta.ore||0)+'</b>. Elites and floor clears drop it.</p>'+costBtn('refine','w','ore',oc,'Refine')+'</div>'
+ +'<div class="tcard"><div class="dim">Sword arts · kept across lives</div><h2>Secret Realm training</h2><p class="dim">Paid in spirit ore. They only apply inside the secret realm.</p>'+WU.map(w=>{const l=wu(w.id);return '<div class="row" style="align-self:stretch"><div><h3>'+w.n+' <span class="dim" style="font-size:14px">'+l+'/'+w.max+'</span></h3><p>'+(l?w.d(l):'Untrained.')+(l<w.max?' <span class="dim">Next: '+w.d(l+1)+'</span>':'')+'</p></div>'+(l>=w.max?'<button class="btn" disabled>Mastered</button>':costBtn('wup',w.id,'ore',w.c(l),'Train'))+'</div>'}).join('')+'</div>'}
 /* ---------- input ---------- */
 const ACT={
  cloud:id=>{if(CS.sb)CLOUD[id]()},
@@ -931,6 +937,7 @@ const ACT={
   if(o.k=='pill')invAdd(o.id,o.r);if(o.k=='ore')S.meta.ore=(S.meta.ore||0)+o.v;if(o.k=='herb')S.herbs+=pillCost(PILLS[0])*6;
   if(o.k=='tech'){const t=pick(TECH.filter(t=>S.stage>=t.req));S.tech[t.id]=tl(t.id)+1;m+=': '+t.n+' rises to level '+tl(t.id)}if(o.k=='curio')m+=': '+gainCurio();log(m+'.');build()},
  sweep:()=>{if(S.tokens<1||!S.trial)return;S.tokens--;const r=trialRewards(S.trial,false);S.stones+=r.st;S.herbs+=r.hb;S.meta.ore=(S.meta.ore||0)+r.ore;log('You sweep floor '+S.trial+': +'+fmt(r.st)+' stones, +'+fmt(r.hb)+' herbs, +'+r.ore+' spirit ore.');buildTrial()},
+ wup:id=>{const w=WU.find(x=>x.id==id),l=wu(id);if(!w||l>=w.max)return;const c=w.c(l);if((S.meta.ore||0)<c)return;S.meta.ore-=c;S.meta.wu=Object.assign({},S.meta.wu,{[id]:l+1});build()},
  refine:()=>{const w=S.meta.wpn||0,c=3+2*w;if((S.meta.ore||0)<c)return;S.meta.ore-=c;S.meta.wpn=w+1;if(w+1==10||w+1==25)log('Your Azure Frost Sword awakens! Its spirit stirs.','m-good');build()},
  art:id=>{if((S.cd[id]||0)>0)return;const a=ARTS.find(x=>x.id==id);S.cd[id]=a.cd;
   if(id=='moon'){S.moon=1800;log('You bathe in moonlight. Qi gathers twice as fast for 30 minutes.');return}
