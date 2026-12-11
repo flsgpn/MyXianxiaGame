@@ -39,7 +39,7 @@ p{margin:0}.dim{color:var(--dim)}.gold{color:var(--gold)}.jade{color:var(--jade)
 </head>
 <body>
 <div id="btFx" hidden><div class="btFl"></div><div class="btCard"><img id="btImg" alt=""><div class="zh" id="btZh"></div><h2 id="btN"></h2><p id="btSub"></p></div></div>
-<div id="toast" hidden role="status"><b id="toastT"></b><span id="toastB"></span></div>
+<div id="toast" hidden role="status"><img id="toastI" alt="" hidden><div><b id="toastT"></b><span id="toastB"></span></div></div>
 
 
 <style>
@@ -418,6 +418,11 @@ textarea{background:#f3e9d4;color:var(--ink);border-color:var(--line);border-rad
 .feat.on{opacity:1;border-color:var(--gold);box-shadow:inset 0 0 0 1px rgba(184,144,76,.25)}.feat.on i{color:var(--gold)}
 #btBtn.ready{animation:btReady 1.6s ease-in-out infinite;border-color:var(--gold)}@keyframes btReady{0%,100%{box-shadow:0 0 0 0 rgba(184,144,76,.0)}50%{box-shadow:0 0 0 6px rgba(184,144,76,.35)}}
 @media (prefers-reduced-motion:reduce){#btBtn.ready{animation:none;box-shadow:0 0 0 3px rgba(184,144,76,.35)}}
+.cur{display:grid;grid-template-columns:56px 1fr;column-gap:12px;align-items:start}.cur>*:not(.curi){grid-column:2}
+.curi{grid-column:1;grid-row:1/span 3;width:56px;height:56px;border-radius:10px;border:1px solid var(--line);background:#0b0907;object-fit:cover;display:block}
+.curi.gl{display:grid;place-items:center;color:#d9b77a;font-size:26px;font-family:'Noto Serif SC',serif}
+.cur.none .curi{opacity:.7}
+#toast:not([hidden]){display:flex;gap:12px;align-items:center;text-align:left}#toastI{width:48px;height:48px;border-radius:8px;border:1px solid var(--line);flex:none}#toastI[hidden]{display:none}
 </style>
 <script>
 {
@@ -484,16 +489,16 @@ const ARTS=[
 const RAR=[{n:'Common',c:'#6a5434',m:1,w:60},{n:'Fine',c:'#2f7a4f',m:1.5,w:26},{n:'Rare',c:'#2f64a3',m:2.2,w:10},{n:'Epic',c:'#7a3fa8',m:3.5,w:3.4},{n:'Legendary',c:'#b07410',m:6,w:.6}];
 const SEEDS=[{id:'grass',n:'Spirit Grass',t:1800,y:1.5,c:.5},{id:'lotus',n:'Snow Lotus',t:7200,y:7,c:2},{id:'gin',n:'Thousand-Year Ginseng',t:28800,y:35,c:8}];
 const CUR=[
- {id:'mirror',n:'Bronze Mirror of Clarity',k:'qi',e:.06,d:'Qi'},
- {id:'abacus',n:'Golden Abacus',k:'stone',e:.08,d:'Spirit stone gains'},
- {id:'gourd',n:'Bottomless Herb Gourd',k:'herb',e:.08,d:'Herb gains'},
- {id:'feather',n:'Vermilion Bird Feather',k:'atk',e:.06,d:'Attack'},
- {id:'bell',n:'Copper Temple Bell',k:'hp',e:.06,d:'Health'},
- {id:'peach',n:'Immortal Peach Pit',k:'life',e:.05,d:'Lifespan'},
- {id:'shell',n:'Black Tortoise Shell',k:'bt',e:.02,d:'Breakthrough chance'},
- {id:'lantern',n:'Soul-Guiding Lantern',k:'resp',e:2,d:'Daily Respira flames',flat:1},
- {id:'brush',n:'Brush of the Sage',k:'mis',e:.1,d:'Mission rewards'},
- {id:'cauldron',n:'Miniature Cauldron',k:'alch',e:.5,d:'Alchemy rank',flat:1}];
+ {id:'mirror',ic:'img/c-mirror.jpg',n:'Bronze Mirror of Clarity',k:'qi',e:.06,d:'Qi'},
+ {id:'abacus',ic:'img/c-abacus.jpg',n:'Golden Abacus',k:'stone',e:.08,d:'Spirit stone gains'},
+ {id:'gourd',ic:'img/c-gourd.jpg',n:'Bottomless Herb Gourd',k:'herb',e:.08,d:'Herb gains'},
+ {id:'feather',ic:'img/c-feather.jpg',n:'Vermilion Bird Feather',k:'atk',e:.06,d:'Attack'},
+ {id:'bell',ic:'img/c-bell.jpg',n:'Copper Temple Bell',k:'hp',e:.06,d:'Health'},
+ {id:'peach',ic:'img/c-peach.jpg',n:'Immortal Peach Pit',k:'life',e:.05,d:'Lifespan'},
+ {id:'shell',ic:'img/c-shell.jpg',n:'Black Tortoise Shell',k:'bt',e:.02,d:'Breakthrough chance'},
+ {id:'lantern',gl:'灯',n:'Soul-Guiding Lantern',k:'resp',e:2,d:'Daily Respira flames',flat:1},
+ {id:'brush',gl:'笔',n:'Brush of the Sage',k:'mis',e:.1,d:'Mission rewards'},
+ {id:'cauldron',gl:'鼎',n:'Miniature Cauldron',k:'alch',e:.5,d:'Alchemy rank',flat:1}];
 /* Path choice is switched off for now; kept for a future passive-vs-active play style option. */
 const PATH_ON=false,PE=()=>PATH_ON?S.path:null;
 const PATHS={corp:{n:'Corporia',zh:'体修',d:'Temper the body to outlast heaven itself. Lifespan +25%, tribulation chance +10%, health ×1.6 and you regenerate in the secret realm. Your qi and attack stay as they are.'},mag:{n:'Magicka',zh:'法修',d:'Wield spells and burn bright. Qi +10% and attack ×1.35, but health ×0.85, and your lifespan and tribulations are unchanged.'}};
@@ -591,9 +596,10 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+
 const invAdd=(id,r,n)=>{const k=id+':'+r;S.inv[k]=(S.inv[k]||0)+(n||1)};
 const pName=(id,r)=>RAR[r].n+' '+PILLS.find(x=>x.id==id).n;
 function rollRar(){const k=alchRank(),ws=RAR.map((r,i)=>r.w*(1+.3*k)**i);let x=Math.random()*ws.reduce((a,b)=>a+b);for(let i=0;i<ws.length;i++){x-=ws[i];if(x<=0)return i}return 0}
+const curIcon=(c,known)=>!known?'<div class="curi gl" aria-hidden="true">?</div>':c.ic?'<img class="curi" src="'+c.ic+'" alt="">':'<div class="curi gl" aria-hidden="true">'+c.gl+'</div>';
 function gainCurio(id){const c=id?CUR.find(x=>x.id==id):pick(CUR);S.meta.cur=S.meta.cur||{};dirty=true;
  if(curS(c.id)>=5){S.meta.ore=(S.meta.ore||0)+20;log('A duplicate '+c.n+' dissolves into 20 spirit ore.');return c.n+', which dissolves into 20 spirit ore'}
- S.meta.cur[c.id]=curS(c.id)+1;log('Curio found: '+c.n+' '+'★'.repeat(curS(c.id))+'.','m-good');return c.n}
+ S.meta.cur[c.id]=curS(c.id)+1;log('Curio found: '+c.n+' '+'★'.repeat(curS(c.id))+'.','m-good');if(!SIM)toast('Curio found',c.n+' '+'★'.repeat(curS(c.id))+' · '+c.d+' '+(c.flat?'+'+c.e:'+'+Math.round(c.e*100)+'%')+' per star',c.ic);return c.n}
 function newShop(){S.shop=[...SHOPI].sort(()=>Math.random()-.5).slice(0,4).map(o=>Object.assign({},o,{price:Math.round(scale()*o.p*(.75+Math.random()*.5)),sold:false}))}
 const gCost=()=>Math.round(scale()*200);
 const plotCost=()=>Math.round(scale()*30*2**(S.plots.length-2));
@@ -762,7 +768,7 @@ function buildAlch(){const full=S.furn.length>=furnN();
   return '<div class="row"><div><h3>'+p.n+'</h3><p>'+p.d+note+' Takes '+fmtT(p.t)+'.</p></div>'+costBtn('pill',p.id,'herbs',pillCost(p),full?'Furnaces busy':'Refine',full)+'</div>'}).join('')}
 function buildShop(){if(!S.shop.length)newShop();
  $('shopList').innerHTML=S.shop.map((o,i)=>'<div class="row"><div><h3>'+o.n+'</h3><p>'+(o.k=='pill'?'Goes to your backpack.':o.k=='ore'?'For refining your spirit weapon.':o.k=='herb'?fmt(pillCost(PILLS[0])*6)+' spirit herbs.':o.k=='tech'?'Raises a random technique you know by one level.':'A random curio. Kept across lives.')+'</p></div>'+(o.sold?'<button class="btn" disabled>Sold</button>':costBtn('buy',i,'stones',o.price,'Buy'))+'</div>').join('');
- $('curList').innerHTML=CUR.map(c=>{const n=curS(c.id);return '<div class="cur'+(n?'':' none')+'"><h3>'+(n?c.n:'Undiscovered curio')+'</h3><div class="stars">'+'★'.repeat(n)+'<span class="dim">'+'☆'.repeat(5-n)+'</span></div><p>'+c.d+' '+(c.flat?'+'+c.e+' per star':'+'+Math.round(c.e*100)+'% per star')+(n?' · now +'+(c.flat?c.e*n:Math.round(c.e*n*100)+'%'):'')+'</p></div>'}).join('')}
+ $('curList').innerHTML=CUR.map(c=>{const n=curS(c.id);return '<div class="cur'+(n?'':' none')+'">'+curIcon(c,n)+'<h3>'+(n?c.n:'Undiscovered curio')+'</h3><div class="stars">'+'★'.repeat(n)+'<span class="dim">'+'☆'.repeat(5-n)+'</span></div><p>'+c.d+' '+(c.flat?'+'+c.e+' per star':'+'+Math.round(c.e*100)+'% per star')+(n?' · now +'+(c.flat?c.e*n:Math.round(c.e*n*100)+'%'):'')+'</p></div>'}).join('')}
 function renderFlames(){const P=[[28,34],[72,28],[20,62],[80,60],[50,18]];$('flames').innerHTML=P.slice(0,S.flames).map((q,i)=>'<button class="flame" data-act="flame" aria-label="Spirit flame: tap to absorb" style="left:'+q[0]+'%;top:'+q[1]+'%"></button>').join('');lastFl=S.flames}
 let lastFl=-1;
 function choosePath(){modal('Choose your path','<p>Every cultivator walks one of two roads. You can choose again in your next life.</p>'+Object.values(PATHS).map(p=>'<p><b class="ser" style="font-size:18px">'+p.n+' <span class="zh">'+p.zh+'</span></b><br>'+p.d+'</p>').join(''),[['Corporia: temper the body',()=>{S.path='corp';log('You walk the path of Corporia, the body cultivator.');build()},'pri'],['Magicka: wield spells',()=>{S.path='mag';log('You walk the path of Magicka, the spell cultivator.');build()},'pri']],true)}
@@ -937,7 +943,7 @@ function sndSet(on){SND.on=on;try{localStorage.setItem('xianxia-sound',on?'1':'0
 function sndUI(){const b=$('sndBtn');if(b){b.textContent=SND.on?'\u266B':'\u266B\u0338';b.setAttribute('aria-label',SND.on?'Sound on: tap to mute':'Sound off: tap to turn on');b.title=b.getAttribute('aria-label');b.style.opacity=SND.on?1:.5}}
 addEventListener('pointerdown',()=>sndInit(),{once:true});addEventListener('keydown',()=>sndInit(),{once:true});
 document.addEventListener('visibilitychange',()=>{if(!SND.x)return;if(document.hidden)SND.x.suspend();else if(SND.on)SND.x.resume()});
-function toast(t,b){const o=$('toast');if(!o)return;$('toastT').textContent=t;$('toastB').textContent=b;o.hidden=false;clearTimeout(o._t);o._t=setTimeout(()=>{o.hidden=true},4200)}
+function toast(t,b,ic){const o=$('toast');if(!o)return;$('toastT').textContent=t;$('toastB').textContent=b;const ti=$('toastI');ti.hidden=!ic;if(ic)ti.src=ic;o.hidden=false;clearTimeout(o._t);o._t=setTimeout(()=>{o.hidden=true},4200)}
 function shake(t,a){if(!T)return;if(!(T.shk>0)||a>=T.shA){T.shk=t;T.shD=t;T.shA=a}}
 function boom(x,y,R,d){for(const e of T.E)if(Math.hypot(e.x-x,e.y-y)<R+e.r)dmgE(e,d);T.FX.push({k:'ring',x,y,r:R,l:.35,c:'#ff9f3b'})}
 function nearest(x,y){x=x??T.p.x;y=y??T.p.y;let b=null,bd=1e9;for(const e of T.E){if(e.hp<=0||e.x<-10||e.x>TW+10||e.y<-10||e.y>TH+10)continue;const d=Math.hypot(e.x-x,e.y-y);if(d<bd){bd=d;b=e}}return b}

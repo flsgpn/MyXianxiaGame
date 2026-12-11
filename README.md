@@ -89,7 +89,7 @@ The whole game is one self-contained page. There's no build step and no framewor
 | File | Purpose |
 |---|---|
 | `index.html` | All markup, styles and game code. |
-| `img/` | Midjourney art. `backdrop.jpg` is the cultivation scene. `p0`–`p10.jpg` are the realm portraits, and the `…L.jpg` files are their large versions. `z-*.jpg` are the ten Secret Realm arenas. `s-*.png` are sprites: the player, the flying sword, and the first arena's enemies. |
+| `img/` | Midjourney art. `backdrop.jpg` is the cultivation scene. `p0`–`p10.jpg` are the realm portraits, and the `…L.jpg` files are their large versions. `z-*.jpg` are the ten Secret Realm arenas. `c-*.jpg` are curio icons. `s-*.png` are sprites: the player, the flying sword, and the first arena's enemies. |
 | `manifest.webmanifest`, `icon-*.png` | App install metadata and icons. |
 | `sw.js` | Service worker for offline play. Pages load from the network first, so updates arrive. Images and fonts are cache-first. Cloud-save requests are never cached. |
 
