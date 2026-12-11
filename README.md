@@ -34,12 +34,12 @@ After the first visit, the game also works offline.
 | Tab | What it holds |
 |---|---|
 | **Techniques** | Qi, attack and health techniques, bought with spirit stones. Their levels are capped per major realm. |
-| **Secret Realm** | The bullet-hell mode (see below), Secret Realm training upgrades and the Azure Frost Sword. |
 | **Abode** | Disciples, elders, stone veins and the Grotto-Heaven (stone and herb income), the Energy Array (qi, capped per realm) and the spirit garden. |
-| **Missions** | Daily goals and timed sect missions. |
 | **Alchemy** | Furnaces that refine pills in five rarities, from Common to Legendary. Pills go to a backpack, with a daily limit on how many you can take. Your alchemy rank is kept across lives. |
 | **Pavilion** | A shop that restocks on every breakthrough: pills, herbs, spirit ore, technique jade slips and curios. |
+| **Secret Realm** | The bullet-hell mode (see below), Secret Realm training upgrades and the Azure Frost Sword. |
 | **Adventure** | Automatic hunting in ten zones, for stones and herbs. |
+| **Missions** | Daily goals and timed sect missions. |
 | **Rebirth** | Reincarnation and Insight upgrades, saves and cloud save, and the Hall of Feats. |
 | **Chronicle** | The log of everything that happened. |
 
