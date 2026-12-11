@@ -6,7 +6,7 @@ It runs in any modern browser on desktop or mobile, and it can be installed like
 
 ## Playing
 
-Open the game's GitHub Pages address: `https://flsgpn.github.io/MyXianxiaGame/` if Pages is set to deploy from `main` at the root.
+Play it at **https://flsgpn.github.io/MyXianxiaGame/**. GitHub Pages deploys it from `main` automatically on every push.
 
 **Installing it as an app:**
 - **Android (Chrome):** menu › *Add to Home screen* / *Install app*.
