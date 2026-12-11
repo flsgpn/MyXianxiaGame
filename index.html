@@ -1001,7 +1001,7 @@ async function supaUser(u){const sb=CS.sb;
  CS.on='Cloud save on, signed in as '+(u.email||'you')+'. Sign in with this email on your other devices.';
  CS.put=o=>sb.from('saves').upsert({user_id:u.id,data:o.s,t:o.t,dev:o.dev}).then(r=>{if(r.error)throw r.error});
  CS.get=async()=>{const r=await sb.from('saves').select('data,t,dev').eq('user_id',u.id).maybeSingle();if(r.error)throw r.error;return r.data?{s:r.data.data,t:+r.data.t,dev:r.data.dev}:null};
- try{await cloudStart()}catch(e){CS.ok=false;CS.status='Signed in, but the cloud save could not be read. Check that the saves table exists.'}}
+ try{await cloudStart()}catch(e){CS.ok=false;CS.status='Signed in, but the cloud save could not be read ('+((e&&(e.code?e.code+': ':'')+(e.message||e))||'unknown error')+'). Reopen the game after fixing it.'}}
 const CLOUD={
  send:()=>{const em=$('cloudEmail').value.trim();if(!/^\S+@\S+\.\S+$/.test(em)){$('cloudNote').textContent='Enter a valid email address.';return}
   $('cloudNote').textContent='Sending…';CS.sb.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.origin+location.pathname}}).then(r=>{
