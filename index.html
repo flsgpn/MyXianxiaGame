@@ -471,7 +471,7 @@ const CUR=[
  {id:'lantern',n:'Soul-Guiding Lantern',k:'resp',e:2,d:'Daily Respira flames',flat:1},
  {id:'brush',n:'Brush of the Sage',k:'mis',e:.1,d:'Mission rewards'},
  {id:'cauldron',n:'Miniature Cauldron',k:'alch',e:.5,d:'Alchemy rank',flat:1}];
-const PATHS={corp:{n:'Corporia',zh:'体修',d:'Temper the body. Health ×1.6 and you regenerate in the secret realm, but attack ×0.9.'},mag:{n:'Magicka',zh:'法修',d:'Wield spells. Attack ×1.35 and qi +10%, but health ×0.85.'}};
+const PATHS={corp:{n:'Corporia',zh:'体修',d:'Temper the body to outlast heaven itself. Lifespan +25%, tribulation chance +10%, health ×1.6 and you regenerate in the secret realm. Your qi and attack stay as they are.'},mag:{n:'Magicka',zh:'法修',d:'Wield spells and burn bright. Qi +10% and attack ×1.35, but health ×0.85, and your lifespan and tribulations are unchanged.'}};
 const SHOPI=[{k:'pill',id:'qi',r:2,n:'Rare Qi Gathering Pill',p:12},{k:'pill',id:'bt',r:1,n:'Fine Heaven-Defying Pill',p:30},{k:'pill',id:'bone',r:1,n:'Fine Marrow Cleansing Pill',p:25},{k:'pill',id:'long',r:0,n:'Longevity Peach Pill',p:45},{k:'pill',id:'blood',r:2,n:'Rare Blood Essence Pill',p:10},{k:'ore',v:6,n:'Six pieces of spirit ore',p:15},{k:'herb',n:'Bundle of spirit herbs',p:10},{k:'tech',n:'Technique jade slip',p:35},{k:'curio',n:'Sealed curio box',p:90}];
 const MT=[['Escort a merchant caravan',600],['Gather herbs in the Miasma Marsh',1200],['Clear a demonic beast lair',1800],['Hunt a rogue demonic cultivator',3600],['Explore a newly opened secret realm',7200],['Guard the sect\u2019s spirit vein',14400],['Recover a relic from the Forbidden Ruins',28800]];
 const ZONES=[
@@ -510,10 +510,10 @@ const fort=()=>1.3**up('fortune');
 function qiRate(){let r=1.42**S.stage*ROOTS[S.root].m;for(const t of TECH)if(t.t=='qi')r*=t.e(tl(t.id));r*=(1+.1*bl('array'))*1.25**up('mind')*(1+.05*S.bone);r*=(1+.03*S.trial)*pathM(1,1.1)*(1+curB('qi'));if(S.injury>0)r*=.5;if(S.moon>0)r*=2;return r}
 const stoneRate=()=>BLD.reduce((a,b)=>a+(b.st||0)*bl(b.id),0)*1.4**S.stage*fort()*(1+.03*S.trial)*(1+curB('stone'));
 const herbRate=()=>BLD.reduce((a,b)=>a+(b.hb||0)*bl(b.id),0)*1.3**S.stage*fort()*(1+.03*S.trial)*(1+curB('herb'));
-const life=()=>MAJ[mi()].life*(1+.15*up('long')+curB('life'))+S.lifeBonus;
+const life=()=>MAJ[mi()].life*(1+.15*up('long')+curB('life')+(S.path=='corp'?.25:0))+S.lifeBonus;
 const pHP=()=>60*1.42**S.stage*TECH.filter(t=>t.t=='hp').reduce((a,t)=>a*t.e(tl(t.id)),1)*1.2**up('war')*(1+.1*S.pet)*pathM(1.6,.85)*(1+curB('hp'));
-const pATK=()=>7*1.42**S.stage*TECH.filter(t=>t.t=='atk').reduce((a,t)=>a*t.e(tl(t.id)),1)*1.2**up('war')*(1+.1*S.pet)*(S.buff>0?1.5:1)*1.08**(S.meta.wpn||0)*pathM(.9,1.35)*(1+curB('atk'));
-const chance=()=>!isMaj(S.stage)?1:Math.min(.95,MAJ[mi()+1].p+.15*S.pills.bt+.04*up('favor')+S.btBonus+curB('bt'));
+const pATK=()=>7*1.42**S.stage*TECH.filter(t=>t.t=='atk').reduce((a,t)=>a*t.e(tl(t.id)),1)*1.2**up('war')*(1+.1*S.pet)*(S.buff>0?1.5:1)*1.08**(S.meta.wpn||0)*pathM(1,1.35)*(1+curB('atk'));
+const chance=()=>!isMaj(S.stage)?1:Math.min(.95,MAJ[mi()+1].p+.15*S.pills.bt+.04*up('favor')+S.btBonus+curB('bt')+(S.path=='corp'?.1:0));
 const insightGain=()=>Math.floor(S.maxStage**1.6/4)+(S.ascended?60:0);
 const scale=()=>4*1.48**S.stage;
 const techCost=t=>t.c*1.48**t.req*t.g**tl(t.id);
