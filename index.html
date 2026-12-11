@@ -1071,7 +1071,7 @@ const ACT={
  plotbuy:()=>{const c=plotCost();if(S.stones<c||S.plots.length>=6)return;S.stones-=c;S.plots.push(null);buildPlots()},
  buy:i=>{const o=S.shop[+i];if(!o||o.sold||S.stones<o.price)return;S.stones-=o.price;o.sold=true;goal('buy');let m='You buy '+o.n;
   if(o.k=='pill')invAdd(o.id,o.r);if(o.k=='ore')S.meta.ore=(S.meta.ore||0)+o.v;if(o.k=='herb')S.herbs+=pillCost(PILLS[0])*6;
-  if(o.k=='tech'){const t=pick(TECH.filter(t=>S.stage>=t.req));S.tech[t.id]=tl(t.id)+1;m+=': '+t.n+' rises to level '+tl(t.id)}if(o.k=='curio')m+=': '+gainCurio();log(m+'.');build()},
+  if(o.k=='tech'){const t=pick(TECH.filter(t=>S.stage>=t.req));S.tech[t.id]=tl(t.id)+1;toast('Jade slip comprehended',t.n+' rises to level '+tl(t.id)+'. '+t.d+', now '+t.s(tl(t.id))+' in total.');m+=': '+t.n+' rises to level '+tl(t.id)}if(o.k=='curio')m+=': '+gainCurio();log(m+'.');build()},
  sweep:()=>{if(S.tokens<1||!S.trial)return;S.tokens--;goal('sweep');const r=trialRewards(S.trial,false);S.stones+=r.st;S.herbs+=r.hb;S.meta.ore=(S.meta.ore||0)+r.ore;log('You sweep floor '+S.trial+': +'+fmt(r.st)+' stones, +'+fmt(r.hb)+' herbs, +'+r.ore+' spirit ore.');buildTrial()},
  snd:()=>{sndSet(!SND.on)},
  dclaim:id=>{const D=dailyOK();if(id=='b'){if(D.bonus||!D.list.every(g=>g.c))return;D.bonus=true;S.meta.ore=(S.meta.ore||0)+dOre()*2;const pid=pick(['qi','bt','bone','blood']);invAdd(pid,2);log('Daily goals complete. +'+dOre()*2+' spirit ore and a Rare pill.','m-good');sfx('chime');buildDaily();return}
