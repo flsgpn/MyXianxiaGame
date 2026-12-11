@@ -1,5 +1,5 @@
 // Offline support: cache the game and its images on first visit, then serve them from the cache.
-const CACHE = 'pti-v1';
+const CACHE = 'pti-v2';
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'])));
@@ -14,6 +14,9 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
+  // Leave cloud-save traffic alone; only cache the game itself, its fonts and the sign-in library.
+  const u = new URL(req.url);
+  if (u.origin !== location.origin && !/fonts\.(googleapis|gstatic)\.com|cdn\.jsdelivr\.net/.test(u.host)) return;
   const isPage = req.mode === 'navigate';
   e.respondWith(
     caches.open(CACHE).then(async c => {

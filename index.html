@@ -260,7 +260,18 @@ textarea{width:100%;min-height:90px;background:#110d0a;color:var(--ink);border:1
     <div class="odds" id="odds"></div>
     <div class="save">
       <h3>Save</h3>
-      <p class="dim" style="font-size:15px">The game saves in this browser every few seconds. Copy the save code to keep a backup or move to another device.</p>
+      <p class="dim" style="font-size:15px">The game saves in this browser every few seconds, and to your cloud save when it is on. The save code is a manual backup.</p>
+      <p id="cloudMsg" style="font-size:15px"></p>
+      <div id="cloudBox" style="display:none;margin:4px 0 12px">
+        <div id="cloudIn">
+          <input id="cloudEmail" type="email" autocomplete="email" placeholder="your email" style="font:inherit;padding:6px 8px;width:100%;max-width:280px;box-sizing:border-box">
+          <button class="btn" data-act="cloud" data-id="send">Email me a sign-in link</button>
+          <div style="margin-top:6px"><input id="cloudCode" inputmode="numeric" autocomplete="one-time-code" placeholder="6-digit code" style="font:inherit;padding:6px 8px;width:130px">
+          <button class="btn" data-act="cloud" data-id="code">Sign in with code</button></div>
+        </div>
+        <div id="cloudOut" style="display:none"><button class="btn" data-act="cloud" data-id="out">Sign out of cloud save</button></div>
+        <p class="dim" id="cloudNote" style="font-size:14px;margin:6px 0 0"></p>
+      </div>
       <textarea id="saveTxt" spellcheck="false" placeholder="Save code appears here, or paste one to import"></textarea>
       <div class="srow"><button class="btn" data-act="export">Show save code</button><button class="btn" data-act="copy">Copy</button><button class="btn" data-act="import">Import pasted code</button><button class="btn warn" data-act="wipe">Erase all progress</button></div>
       <p class="dim" id="saveMsg" style="font-size:14px"></p>
@@ -733,7 +744,7 @@ function upd(){
   const f=S.foe;$('fN').textContent=f?f.n:'—';$('fHp').textContent=f?fmt(Math.max(0,f.hp))+' / '+fmt(f.mx)+' hp':'';$('fBar').style.width=f?Math.max(0,f.hp/f.mx*100)+'%':'0';
   $('fState').textContent=!S.exploring?'Resting in your cave':S.resting?'Recovering from wounds…':f?'Fighting in '+ZONES[S.zone].n:'Searching '+ZONES[S.zone].n+'…';
   $('expBtn').textContent=S.exploring?'Return to the cave':'Set out';}
- if(cur=='rein'){$('insGain').textContent='+'+insightGain()+' insight';$('insN').textContent=fmt(S.meta.insight)}
+ if(cur=='rein'){cloudUI();$('cloudMsg').textContent=CS.status+(CS.at?' Last synced '+fmtT((Date.now()-CS.at)/1000)+' ago.':'');$('insGain').textContent='+'+insightGain()+' insight';$('insN').textContent=fmt(S.meta.insight)}
 }
 
 /* ---------- secret realm: bullet-hell trials ---------- */
@@ -902,6 +913,7 @@ function buildTrial(){const f=S.trial+1,z=tz(f),[dl,dc]=diff(f),r=trialRewards(f
  +'<div class="tcard"><div style="display:flex;gap:14px;align-items:center"><img src="img/s-sword.png" alt="" style="width:64px;height:64px;object-fit:contain;flex:none"><div><div class="dim">Spirit weapon · kept across lives</div><h2>Azure Frost Sword +'+w+'</h2></div></div><p>Attack ×'+(1.08**w).toFixed(2)+' in every battle. '+(w>=25?'Twice awakened: +2 flying swords in the secret realm.':w>=10?'Awakened: +1 flying sword in the secret realm. Second awakening at +25.':'Awakens at +10, adding a flying sword to every volley.')+'</p><p class="dim">Spirit ore: <b class="jade">'+fmt(S.meta.ore||0)+'</b>. Elites and floor clears drop it.</p>'+costBtn('refine','w','ore',oc,'Refine')+'</div>'}
 /* ---------- input ---------- */
 const ACT={
+ cloud:id=>{if(CS.sb)CLOUD[id]()},
  bt:breakthrough,
  tenter:()=>trialOpen(S.trial+1),
  flame:()=>{if(S.flames<1)return;S.flames--;S.respUsed++;const g=qiRate()*240,st=scale()*3;S.qi+=g;S.stones+=st;let m='Respira: +'+fmt(g)+' qi, +'+fmt(st)+' stones';if(Math.random()<.03)m+='. Within the flame you find a curio: '+gainCurio();$('ticker').textContent=m+'.';
@@ -933,7 +945,7 @@ const ACT={
  rein:()=>modal('Reincarnate?','<p>Your current life ends and you begin again at sixteen with a new spirit root. Stones, herbs, techniques and your sect are lost. You gain <b class="gold">'+insightGain()+' Dao Insight</b>.</p>',[['Reincarnate',()=>{reincarnate();return false},'warn'],['Not yet',null]]),
  export:()=>{save();try{$('saveTxt').value=btoa(unescape(encodeURIComponent(JSON.stringify(S))));$('saveMsg').textContent='Save code ready.'}catch(e){$('saveMsg').textContent='Could not create a save code.'}},
  copy:()=>{if(!$('saveTxt').value)ACT.export();const t=$('saveTxt').value;try{navigator.clipboard.writeText(t).then(()=>$('saveMsg').textContent='Copied.',()=>{$('saveTxt').select();$('saveMsg').textContent='Select the text above and copy it.'})}catch(e){$('saveTxt').select()}},
- import:()=>{try{const s=parseSave(decodeURIComponent(escape(atob($('saveTxt').value.trim()))));S=s;S.dead=false;build();save();$('saveMsg').textContent='Save imported.'}catch(e){$('saveMsg').textContent='That save code could not be read.'}},
+ import:()=>{try{const s=parseSave(decodeURIComponent(escape(atob($('saveTxt').value.trim()))));S=s;S.dead=false;build();save();cloudPush(true);$('saveMsg').textContent='Save imported.'}catch(e){$('saveMsg').textContent='That save code could not be read.'}},
  wipe:()=>modal('Erase everything?','<p>All lives, insight and progress will be deleted from this browser. This cannot be undone.</p>',[['Erase',()=>{try{localStorage.removeItem(KEY)}catch(e){}S=fresh(newMeta(),true);intro();build();save();return false},'warn'],['Keep my progress',null]])
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;ACT[b.dataset.act](b.dataset.id,b);upd()});
@@ -942,7 +954,7 @@ const showPort=()=>{const im=$('rImg');if(im.hidden)return;const L=im.getAttribu
 $('rImg').addEventListener('click',showPort);$('rImg').addEventListener('keydown',e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();showPort()}});
 $('autoTChk').addEventListener('change',e=>{S.autoT=e.target.checked});
 $('autoZChk').addEventListener('change',e=>{S.autoZ=e.target.checked});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){save();if(typeof cloudPush==='function')cloudPush()}});
 window.addEventListener('pagehide',save);
 
 /* ---------- scene decoration ---------- */
@@ -965,13 +977,58 @@ function report(away,g){const cap=away>12*3600;
 function afterSim(){build();if(S.log[0])$('ticker').textContent=S.log[0].m;if(S.dead){die();return true}if(S.ascPending){S.ascPending=false;ascend();return true}return false}
 if(S.dead)die();
 else{const away=(Date.now()-S.last)/1000;if(away>60){const g=simulate(Math.min(away,12*3600));if(!afterSim())modal('Return from seclusion',report(away,g),[['Continue',null,'pri']])}}
-let last=performance.now(),sv=0;
+/* ---------- cloud save: inside Claude it uses the Claude account; on the web version it uses Supabase with an email sign-in ---------- */
+const SUPA_URL='https://gqwqzrijabfynkquhvcu.supabase.co',SUPA_KEY='sb_publishable_6oHR8Ul5gURhXUf7KKF2hQ_Dj1dK6bF';
+const CS={ok:false,busy:false,sig:'',at:0,dev:Math.random().toString(36).slice(2),status:'Checking cloud save…',asked:0,put:null,get:null,on:'',mode:''};
+function cloudPush(force){if(!CS.ok||CS.busy)return;save();const str=JSON.stringify(S);if(!force&&str===CS.sig)return;CS.busy=true;
+ Promise.resolve().then(()=>CS.put({s:str,t:S.last,dev:CS.dev,v:1})).then(()=>{CS.sig=str;CS.at=Date.now();CS.status=CS.on}).catch(()=>{CS.status='Cloud save could not be reached; it will retry.'}).finally(()=>{CS.busy=false})}
+function cloudAdopt(d,msg){try{const c=parseSave(d.s);S=c;S.dead=false;const away=(Date.now()-c.last)/1000;if(away>60)simulate(Math.min(away,12*3600));if(!afterSim())build();save();$('ticker').textContent=msg;CS.sig='';cloudPush(true)}catch(e){}}
+function cloudNewer(x){if(!x||!x.s||x.dev===CS.dev||!(x.t>(S.last||0)+15000)||x.t===CS.asked)return;CS.asked=x.t;
+ modal('Newer save found','<p>You played on another device more recently. Load that progress here? Progress made on this device since then will be replaced.</p>',[['Load the newer save',()=>{cloudAdopt(x,'Loaded your newer cloud save.')},'pri'],['Keep this device’s progress',()=>{cloudPush(true)}]])}
+async function cloudStart(){const d=await CS.get();CS.ok=true;CS.status=CS.on;if(d&&d.s&&d.t>(S.last||0)+5000)cloudAdopt(d,'Continued from your cloud save.');else cloudPush(true)}
+function cloudCheck(){if(CS.ok&&CS.mode==='supa')CS.get().then(cloudNewer).catch(()=>{})}
+function cloudUI(){const b=$('cloudBox');if(!b)return;b.style.display=CS.mode==='supa'?'':'none';const inn=CS.mode==='supa'&&!!CS.uid;
+ $('cloudIn').style.display=inn?'none':'';$('cloudOut').style.display=inn?'':'none'}
+async function supaInit(){CS.mode='supa';cloudUI();
+ if(!SUPA_KEY){CS.status='Cloud save is not set up yet. Use the save code to move progress.';CS.mode='';cloudUI();return}
+ CS.status='Connecting to cloud save…';
+ const {createClient}=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
+ const sb=createClient(SUPA_URL,SUPA_KEY);CS.sb=sb;
+ sb.auth.onAuthStateChange((ev,session)=>{setTimeout(()=>supaUser(session&&session.user),0)});
+ setInterval(cloudCheck,120000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)cloudCheck()})}
+async function supaUser(u){const sb=CS.sb;
+ if(!u){CS.ok=false;CS.uid=null;CS.at=0;CS.sig='';CS.status='Cloud save is off. Sign in with your email below, using the same email on every device.';cloudUI();return}
+ if(CS.uid===u.id)return;CS.uid=u.id;cloudUI();
+ CS.on='Cloud save on, signed in as '+(u.email||'you')+'. Sign in with this email on your other devices.';
+ CS.put=o=>sb.from('saves').upsert({user_id:u.id,data:o.s,t:o.t,dev:o.dev}).then(r=>{if(r.error)throw r.error});
+ CS.get=async()=>{const r=await sb.from('saves').select('data,t,dev').eq('user_id',u.id).maybeSingle();if(r.error)throw r.error;return r.data?{s:r.data.data,t:+r.data.t,dev:r.data.dev}:null};
+ try{await cloudStart()}catch(e){CS.ok=false;CS.status='Signed in, but the cloud save could not be read. Check that the saves table exists.'}}
+const CLOUD={
+ send:()=>{const em=$('cloudEmail').value.trim();if(!/^\S+@\S+\.\S+$/.test(em)){$('cloudNote').textContent='Enter a valid email address.';return}
+  $('cloudNote').textContent='Sending…';CS.sb.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.origin+location.pathname}}).then(r=>{
+   $('cloudNote').textContent=r.error?'Could not send: '+r.error.message:'Check your email. Open the link on this device, or type the 6-digit code from the email below.'})},
+ code:()=>{const em=$('cloudEmail').value.trim(),t=$('cloudCode').value.trim();if(!em||!t){$('cloudNote').textContent='Enter your email and the code from the email.';return}
+  CS.sb.auth.verifyOtp({email:em,token:t,type:'email'}).then(r=>{$('cloudNote').textContent=r.error?'That code did not work: '+r.error.message:''})},
+ out:()=>{CS.sb.auth.signOut().then(()=>{$('cloudNote').textContent='Signed out. This device keeps its own save.'})}};
+async function cloudInit(){try{
+ if(!window.claude||typeof claude.use!=='function'){await supaInit();return}
+ const db=await claude.use('db'),user=await claude.use('user');if(!db||!user){CS.status='Cloud save is unavailable: sign in to Claude to sync between devices.';return}
+ const id=await user.id();if(!id){CS.status='Cloud save is unavailable right now.';return}
+ const ref=db.doc('data/users/'+id+'/save');CS.mode='claude';
+ CS.on='Cloud save on: your progress follows you to any device where you play inside Claude.';
+ CS.put=o=>ref.set(o);
+ CS.get=async()=>{let snap=null;for(let i=0;i<4;i++){snap=await ref.get();if(!(snap.metadata&&snap.metadata.fromCache))break;await new Promise(r=>setTimeout(r,1500))}return snap&&snap.exists?snap.data():null};
+ await cloudStart();
+ ref.onSnapshot(sn=>{if(sn.exists)cloudNewer(sn.data())})
+}catch(e){CS.status='Cloud save is unavailable right now.'}}
+cloudInit();
+let last=performance.now(),sv=0,cs=0;
 setInterval(()=>{const n=performance.now();let dt=(n-last)/1000;last=n;
  if(dt>10){const g=simulate(Math.min(dt,12*3600));if(!afterSim()&&dt>120)modal('Return from seclusion',report(dt,g),[['Continue',null,'pri']])}
  else{tick(dt);if(S.day!==today()){const fst=!S.day;S.day=today();S.respUsed=0;S.pillUsed=0;if(!fst)log('A new day dawns. Respira flames and pill attempts are restored.')}
   if(!S.path&&!S.dead&&!modalOpen()&&!T)choosePath();
   if(!S.dead&&!modalOpen()){if(!T)S.nextEvent-=dt;if(S.nextEvent<=0&&!T){S.nextEvent=480+Math.random()*420;fireEvent()}}}
- if(dirty)build();upd();sv+=dt;if(sv>5){sv=0;save()}},250);
+ if(dirty)build();upd();sv+=dt;if(sv>5){sv=0;save()}cs+=dt;if(cs>30){cs=0;cloudPush()}},250);
 }
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}</script>
