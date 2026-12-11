@@ -662,7 +662,7 @@ function resolveBT(){
  if(S.qi<req(S.stage)){log('Your qi is no longer sufficient, and the tribulation clouds disperse.','m-bad');return}
  if(maj&&S.stage>0&&!SIM)flash();
  if(Math.random()<c){
-  S.qi-=req(S.stage);S.stage++;S.maxStage=Math.max(S.maxStage,S.stage);if(!maj&&S.cq&&S.stage<LAST){S.qi=Math.min(req(S.stage),S.qi+S.cq)}S.cq=0;
+  S.qi-=req(S.stage);S.stage++;S.maxStage=Math.max(S.maxStage,S.stage);if(!maj&&S.cq&&S.stage<LAST){const room=Math.max(0,req(S.stage)-S.qi),use=Math.min(room,S.cq);S.qi+=use;S.cq-=use}else S.cq=0;
   newShop();
   if(maj){S.pills.bt=0;S.btN=0;S.btBonus=0;S.hp=pHP();if(!SIM)btMoment();const L=life();log((S.stage==1?'Qi enters your body. ':'You survive the heavenly tribulation! ')+'You reach '+stName(S.stage)+'. Lifespan '+fmt(L)+' years.','m-good')}
   else{log('Breakthrough: '+stName(S.stage)+'.');if(!SIM)sfx('pluck2')}
