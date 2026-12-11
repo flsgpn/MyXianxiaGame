@@ -917,9 +917,11 @@ const WU=[{id:'as',n:'Swift Edge',max:10,c:l=>4+3*l,d:l=>'Swords, fire and light
  {id:'pr',n:'Qi-Gathering Field',max:10,c:l=>3+2*l,d:l=>'Qi orbs drift to you from '+(70+18*l)+' paces away.'},
  {id:'pj',n:'Sword Light Division',max:3,c:l=>[40,100,200][l],d:l=>l?'+'+l+' flying sword'+(l>1?'s':'')+' in every volley.':'Each level adds a flying sword to every volley.'}];
 const wu=id=>(S.meta.wu&&S.meta.wu[id])||0;
-function buildTrial(){const f=S.trial+1,z=tz(f),[dl,dc]=diff(f),r=trialRewards(f,true),sw=S.trial?trialRewards(S.trial,false):null,w=S.meta.wpn||0,oc=3+2*w;
+let RF=0;
+function buildTrial(){if(!RF||RF>S.trial)RF=S.trial;const rr=RF?trialRewards(RF,false):null;const f=S.trial+1,z=tz(f),[dl,dc]=diff(f),r=trialRewards(f,true),sw=S.trial?trialRewards(S.trial,false):null,w=S.meta.wpn||0,oc=3+2*w;
  $('trialBox').innerHTML='<div class="tcard tz" style="--zimg:url('+ZIMG[tzi(f)]+')"><div class="dim">Next floor</div><h2>Floor '+f+' · '+z.n+'</h2><p>Guardian: '+z.b+'. Difficulty <b class="'+dc+'">'+dl+'</b>: your attack '+fmt(pATK())+' against foes with '+fmt(foeHP(f))+' health.</p><p class="dim">First clear: '+fmt(r.st)+' stones, '+fmt(r.hb)+' herbs, '+r.ore+' spirit ore, and +3% qi, stones and herbs for this life.</p><button class="btn pri" data-act="tenter">Enter the secret realm</button>'
  +'<p class="dim" style="margin-top:8px">Floors cleared this life: '+S.trial+' · gains +'+3*S.trial+'%</p>'+(sw?'<button class="btn" data-act="sweep" id="swBtn">Sweep floor '+S.trial+' · '+fmt(sw.st)+' stones, '+sw.ore+' ore</button><p class="dim" id="tokTxt"></p>':'')+'</div>'
+ +(RF?'<div class="tcard tz" style="--zimg:url('+ZIMG[tzi(RF)]+')"><div class="dim">Cleared floors</div><h2>Run a floor again</h2><p>Fight through a floor you have already conquered, for its rewards or for practice. No token needed.</p><label class="dim" for="replayF">Floor</label><select id="replayF" style="font:inherit;padding:6px 8px;min-width:220px">'+Array.from({length:S.trial},(_,i)=>S.trial-i).map(n=>'<option value="'+n+'"'+(n==RF?' selected':'')+'>Floor '+n+' · '+tz(n).n+'</option>').join('')+'</select><p class="dim">Victory: '+fmt(rr.st)+' stones, '+fmt(rr.hb)+' herbs, '+rr.ore+' spirit ore, plus whatever you gather on the way. Guardian: '+tz(RF).b+'.</p><button class="btn" data-act="treplay">Enter floor '+RF+'</button></div>':'')
  +'<div class="tcard"><div style="display:flex;gap:14px;align-items:center"><img src="img/s-sword.png" alt="" style="width:64px;height:64px;object-fit:contain;flex:none"><div><div class="dim">Spirit weapon · kept across lives</div><h2>Azure Frost Sword +'+w+'</h2></div></div><p>Attack ×'+(1.08**w).toFixed(2)+' in every battle. '+(w>=25?'Twice awakened: +2 flying swords in the secret realm.':w>=10?'Awakened: +1 flying sword in the secret realm. Second awakening at +25.':'Awakens at +10, adding a flying sword to every volley.')+'</p><p class="dim">Spirit ore: <b class="jade">'+fmt(S.meta.ore||0)+'</b>. Elites and floor clears drop it.</p>'+costBtn('refine','w','ore',oc,'Refine')+'</div>'
  +'<div class="tcard"><div class="dim">Sword arts · kept across lives</div><h2>Secret Realm training</h2><p class="dim">Paid in spirit ore. They only apply inside the secret realm.</p>'+WU.map(w=>{const l=wu(w.id);return '<div class="row" style="align-self:stretch"><div><h3>'+w.n+' <span class="dim" style="font-size:14px">'+l+'/'+w.max+'</span></h3><p>'+(l?w.d(l):'Untrained.')+(l<w.max?' <span class="dim">Next: '+w.d(l+1)+'</span>':'')+'</p></div>'+(l>=w.max?'<button class="btn" disabled>Mastered</button>':costBtn('wup',w.id,'ore',w.c(l),'Train'))+'</div>'}).join('')+'</div>'}
 /* ---------- input ---------- */
@@ -927,6 +929,7 @@ const ACT={
  cloud:id=>{if(CS.sb)CLOUD[id]()},
  bt:breakthrough,
  tenter:()=>trialOpen(S.trial+1),
+ treplay:()=>{if(RF>=1&&RF<=S.trial)trialOpen(RF)},
  flame:()=>{if(S.flames<1)return;S.flames--;S.respUsed++;const g=qiRate()*240,st=scale()*3;S.qi+=g;S.stones+=st;let m='Respira: +'+fmt(g)+' qi, +'+fmt(st)+' stones';if(Math.random()<.03)m+='. Within the flame you find a curio: '+gainCurio();$('ticker').textContent=m+'.';
   const sc=$('scene'),f=document.createElement('span');f.className='float';f.textContent='+'+fmt(g)+' qi';f.style.left='44%';f.style.top='40%';sc.append(f);setTimeout(()=>f.remove(),1000)},
  take:k=>{takePill(k);build()},
@@ -960,6 +963,7 @@ const ACT={
  import:()=>{try{const s=parseSave(decodeURIComponent(escape(atob($('saveTxt').value.trim()))));S=s;S.dead=false;build();save();cloudPush(true);$('saveMsg').textContent='Save imported.'}catch(e){$('saveMsg').textContent='That save code could not be read.'}},
  wipe:()=>modal('Erase everything?','<p>All lives, insight and progress will be deleted from this browser. This cannot be undone.</p>',[['Erase',()=>{try{localStorage.removeItem(KEY)}catch(e){}S=fresh(newMeta(),true);intro();build();save();return false},'warn'],['Keep my progress',null]])
 };
+document.addEventListener('change',e=>{if(e.target.id=='replayF'){RF=+e.target.value;buildTrial()}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;ACT[b.dataset.act](b.dataset.id,b);upd()});
 $('autoChk').addEventListener('change',e=>{S.auto=e.target.checked});
 const showPort=()=>{const im=$('rImg');if(im.hidden)return;const L=im.getAttribute('src').replace('.jpg','L.jpg');modal(MAJ[mi()].n,'<img src="'+L+'" alt="'+im.alt+'" style="display:block;width:100%;border-radius:10px;margin-bottom:8px"><p class="dim">'+S.name+', '+stName(S.stage)+'</p>',[['Close',null,'pri']])};
