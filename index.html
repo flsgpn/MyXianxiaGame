@@ -595,6 +595,7 @@ function gainCurio(id){const c=id?CUR.find(x=>x.id==id):pick(CUR);S.meta.cur=S.m
  if(curS(c.id)>=5){S.meta.ore=(S.meta.ore||0)+20;log('A duplicate '+c.n+' dissolves into 20 spirit ore.');return c.n+', which dissolves into 20 spirit ore'}
  S.meta.cur[c.id]=curS(c.id)+1;log('Curio found: '+c.n+' '+'★'.repeat(curS(c.id))+'.','m-good');return c.n}
 function newShop(){S.shop=[...SHOPI].sort(()=>Math.random()-.5).slice(0,4).map(o=>Object.assign({},o,{price:Math.round(scale()*o.p*(.75+Math.random()*.5)),sold:false}))}
+const gCost=()=>Math.round(scale()*200);
 const plotCost=()=>Math.round(scale()*30*2**(S.plots.length-2));
 const seedYield=sd=>sd.y*5*1.35**S.stage*fort()*(1+.03*S.trial)*(1+curB('herb'));
 const misSlots=()=>1+(S.stage>=10)+(S.stage>=18)+(S.stage>=26);
@@ -719,7 +720,9 @@ function tick(dt){
  const done=S.furn.filter(f=>f.left<=0);if(done.length){S.furn=S.furn.filter(f=>f.left>0);done.forEach(f=>finishPill(f.id))}
  if(S.sec>0){S.sec=Math.max(0,S.sec-dt);if(!S.sec){S.btReady=true;log('The tribulation clouds have fully gathered. The heavens wait for you to face them.','m-good');if(!SIM)sfx('chime')}}
  if(S.btWait>0)S.btWait=Math.max(0,S.btWait-dt);
- for(const pl of S.plots)if(pl&&pl.left>0){pl.left=Math.max(0,pl.left-dt);if(!pl.left){log('Your '+SEEDS.find(x=>x.id==pl.id).n+' is ripe for harvest.');dirty=true}}
+ S.plots.forEach((pl,i)=>{if(!pl||!(pl.left>0))return;pl.left=Math.max(0,pl.left-dt);if(pl.left)return;const sd=SEEDS.find(x=>x.id==pl.id);
+  if(S.gardener&&S.gAuto!==false){const h=seedYield(sd),c=Math.round(scale()*sd.c);S.herbs+=h;goal('harvest');if(S.stones>=c){S.stones-=c;S.plots[i]={id:sd.id,left:sd.t,t:sd.t};log('Your garden puppet harvests '+sd.n+' (+'+fmt(h)+' herbs) and replants it.')}else{S.plots[i]=null;log('Your garden puppet harvests '+sd.n+' (+'+fmt(h)+' herbs) but has no stones to replant.')}}
+  else log('Your '+sd.n+' is ripe for harvest.');dirty=true});
  if(S.flames<5&&S.respUsed+S.flames<respCap()){S.flT+=dt;if(S.flT>=300){S.flT=0;S.flames++}}
  if(S.tokens<3){S.tokT+=dt;if(S.tokT>=2400){S.tokT=0;S.tokens++}}
  const mx=pHP();if(S.hp==null)S.hp=mx;const fighting=S.exploring&&!S.resting;
@@ -742,6 +745,7 @@ function nextLock(list){const l=list.find(x=>S.stage<x.req);return l?'<div class
 function buildTech(){$('techList').innerHTML=TECH.filter(t=>S.stage>=t.req).map(t=>{const l=tl(t.id);const cp=tCap(t);return '<div class="row"><div><h3>'+t.n+'<span class="lv">Lv '+l+' / '+cp+'</span></h3><p>'+t.d+'. Now '+t.s(l)+'.</p></div>'+(l>=cp?'<button class="btn" disabled title="Reach the next major realm to study deeper">Limit of this realm</button>':costBtn('tech',t.id,'stones',techCost(t),l?'Deepen':'Study'))+'</div>'}).join('')+nextLock(TECH)}
 function buildPlots(){$('plotList').innerHTML=S.plots.map((pl,i)=>{if(!pl)return '<div class="plot soil"><h3>Empty plot</h3><p class="dim" style="font-size:14px">Choose a seed to plant.</p>'+SEEDS.map(sd=>costBtn('plant',i+':'+sd.id,'stones',Math.round(scale()*sd.c),sd.n+' · '+fmtT(sd.t))).join('')+'</div>';
   const sd=SEEDS.find(x=>x.id==pl.id);return pl.left>0?'<div class="plot"><h3>'+sd.n+'</h3><p class="dim" style="font-size:14px">Growing. About '+fmt(seedYield(sd))+' herbs at harvest.</p><div class="bar"><i data-plot="'+i+'"></i></div><span class="dim" data-plott="'+i+'"></span></div>':'<div class="plot ripe"><h3>'+sd.n+'</h3><p class="jade" style="font-size:14px">Ripe: '+fmt(seedYield(sd))+' herbs.</p><button class="btn pri" data-act="harvest" data-id="'+i+'">Harvest</button></div>'}).join('')
+ +(S.gardener?'<div class="plot"><h3>Garden spirit puppet</h3><p class="dim" style="font-size:14px">Harvests ripe herbs and replants the same seed, paying the seed cost from your stones.</p><button class="btn'+(S.gAuto!==false?' pri':'')+'" data-act="gtog">Auto-replant: '+(S.gAuto!==false?'on':'off')+'</button></div>':'<div class="plot"><h3>Garden spirit puppet</h3><p class="dim" style="font-size:14px">A carved wooden servant that harvests ripe herbs and replants the same seed for you.</p>'+costBtn('gardener','x','stones',gCost(),'Craft puppet')+'</div>')
  +(S.plots.length<6?'<div class="plot"><h3>New plot</h3><p class="dim" style="font-size:14px">Clear more land for the garden. Up to 6 plots.</p>'+costBtn('plotbuy','x','stones',plotCost(),'Clear land')+'</div>':'')}
 function buildSect(){buildPlots();$('sectList').innerHTML=BLD.filter(b=>S.stage>=b.req).map(b=>{const n=bl(b.id);let out=b.st?fmt(b.st*1.4**S.stage*fort())+' stones/s each':'';if(b.hb)out+=(out?', ':'')+fmt(b.hb*1.3**S.stage*fort())+' herbs/s each';if(b.id=='array')out='Qi +'+10*n+'% in total';
   return '<div class="row"><div><h3>'+b.n+'<span class="lv">×'+n+'</span></h3><p>'+b.d+'. '+out+'.</p></div>'+(bl(b.id)>=bCap(b)?'<button class="btn" disabled>Limit of this realm ('+bCap(b)+')</button>':costBtn('bld',b.id,'stones',bldCost(b),b.id=='array'?'Strengthen':'Recruit'))+'</div>'}).join('')+nextLock(BLD)}
@@ -917,7 +921,7 @@ function sfx(k){if(!SND.on||!SND.x||document.hidden)return;const now=performance
  else if(k=='tick')tone(2200,.01,.05,'sine');
  else if(k=='art'){pl(PENTA[3],.08);pl(PENTA[5],.06,.07);tone(660,.015,1,'sine',0,990)}
  else if(k=='up'){pl(PENTA[4],.08);pl(PENTA[7],.07,.08)}}
-const UISND={art:'art',wup:'up',refine:'up',buy:'up',plant:'tap',pill:'tap',tab:'tick',flame:'',snd:'',dclaim:'',cloud:''};
+const UISND={gardener:'up',art:'art',wup:'up',refine:'up',buy:'up',plant:'tap',pill:'tap',tab:'tick',flame:'',snd:'',dclaim:'',cloud:''};
 function drum(f,g,dur,t){const x=SND.x;if(!x)return;const o=x.createOscillator(),G=x.createGain(),t0=x.currentTime+(t||0);o.type='sine';o.frequency.setValueAtTime(f,t0);o.frequency.exponentialRampToValueAtTime(f*.55,t0+dur);G.gain.setValueAtTime(0,t0);G.gain.linearRampToValueAtTime(g,t0+.005);G.gain.exponentialRampToValueAtTime(.0001,t0+dur);o.connect(G);G.connect(SND.m);o.start(t0);o.stop(t0+dur+.05)}
 function hush(g,dur){const x=SND.x;if(!x)return;const n=Math.floor(x.sampleRate*dur),b=x.createBuffer(1,n,x.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,4);const s=x.createBufferSource(),lp=x.createBiquadFilter(),G=x.createGain();s.buffer=b;lp.type='lowpass';lp.frequency.value=900;G.gain.value=g;s.connect(lp);lp.connect(G);G.connect(SND.m);s.start()}
 const RMIN=[73.4,87.3,98,110,130.8,146.8,174.6,196,220,261.6,293.7,349.2,392];
@@ -1068,6 +1072,8 @@ const ACT={
  take:k=>{takePill(k);build()},
  plant:id=>{const [i,sid]=id.split(':'),sd=SEEDS.find(x=>x.id==sid),c=Math.round(scale()*sd.c);if(S.stones<c||S.plots[+i])return;S.stones-=c;S.plots[+i]={id:sid,left:sd.t,t:sd.t};buildPlots()},
  harvest:i=>{const pl=S.plots[+i];if(!pl||pl.left>0)return;goal('harvest');const sd=SEEDS.find(x=>x.id==pl.id),h=seedYield(sd);S.herbs+=h;S.plots[+i]=null;log('You harvest '+sd.n+': +'+fmt(h)+' spirit herbs.');buildPlots();buildAlch()},
+ gardener:()=>{const c=gCost();if(S.gardener||S.stones<c)return;S.stones-=c;S.gardener=true;S.gAuto=true;log('You carve a garden spirit puppet. It will tend your herbs.','m-good');S.plots.forEach((pl,i)=>{if(pl&&!pl.left){S.plots[i]={...pl,left:.01}}});buildPlots()},
+ gtog:()=>{S.gAuto=S.gAuto===false;buildPlots()},
  plotbuy:()=>{const c=plotCost();if(S.stones<c||S.plots.length>=6)return;S.stones-=c;S.plots.push(null);buildPlots()},
  buy:i=>{const o=S.shop[+i];if(!o||o.sold||S.stones<o.price)return;S.stones-=o.price;o.sold=true;goal('buy');let m='You buy '+o.n;
   if(o.k=='pill')invAdd(o.id,o.r);if(o.k=='ore')S.meta.ore=(S.meta.ore||0)+o.v;if(o.k=='herb')S.herbs+=pillCost(PILLS[0])*6;
