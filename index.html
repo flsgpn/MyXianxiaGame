@@ -133,10 +133,6 @@ p{margin:0}.dim{color:var(--dim)}.gold{color:var(--gold)}.jade{color:var(--jade)
       <button class="btn pri" id="btBtn" data-act="bt">Break through</button>
     </div>
     <div class="tags" id="tags"></div>
-    <div class="opts">
-      <label class="chk"><input type="checkbox" id="autoChk"> Auto break through minor stages</label>
-      <label class="chk"><input type="checkbox" id="autoTChk"> Face tribulations automatically</label>
-    </div>
     <div><div class="lbl">Cultivation arts</div><div class="arts" id="arts"></div></div>
     <div>
       <div class="qiline"><span>Age <b id="age">16</b> <span class="dim">/ <span id="life">70</span> years</span></span><span class="dim" id="lifeLeft"></span></div>
@@ -721,7 +717,7 @@ function tick(dt){
  for(const m of S.mis)if(m.left>0){m.left=Math.max(0,m.left-dt);if(!m.left){log('Mission complete: '+m.n+'. Rewards await you.');dirty=true}}
  for(const f of S.furn){f.left-=dt}
  const done=S.furn.filter(f=>f.left<=0);if(done.length){S.furn=S.furn.filter(f=>f.left>0);done.forEach(f=>finishPill(f.id))}
- if(S.sec>0){S.sec=Math.max(0,S.sec-dt);if(!S.sec){if(S.autoT)resolveBT();else{S.btReady=true;log('The tribulation clouds have fully gathered. The heavens wait for you to face them.','m-good');if(!SIM)sfx('chime')}}}
+ if(S.sec>0){S.sec=Math.max(0,S.sec-dt);if(!S.sec){S.btReady=true;log('The tribulation clouds have fully gathered. The heavens wait for you to face them.','m-good');if(!SIM)sfx('chime')}}
  if(S.btWait>0)S.btWait=Math.max(0,S.btWait-dt);
  for(const pl of S.plots)if(pl&&pl.left>0){pl.left=Math.max(0,pl.left-dt);if(!pl.left){log('Your '+SEEDS.find(x=>x.id==pl.id).n+' is ripe for harvest.');dirty=true}}
  if(S.flames<5&&S.respUsed+S.flames<respCap()){S.flT+=dt;if(S.flT>=300){S.flT=0;S.flames++}}
@@ -730,7 +726,7 @@ function tick(dt){
  S.hp=Math.min(mx,S.hp+mx*(fighting?.004:.03)*dt);
  if(S.resting&&S.hp>=mx*.98){S.resting=false;if(S.exploring)clog('Recovered, you return to the hunt.')}
  if(fighting){cAcc+=dt;while(cAcc>=2&&S.exploring&&!S.resting){cAcc-=2;round()}}
- if(S.btReady&&S.autoT){S.btReady=false;resolveBT()}else if(S.stage<LAST&&!S.sec&&!S.btReady&&S.qi>=req(S.stage)){if(!isMaj(S.stage)||S.stage==0){if(S.auto||S.stage==0)resolveBT()}else if(S.autoT)breakthrough()}
+
  if(S.age>=life())die();
 }
 function simulate(sec){const b={qi:S.qi,st:S.stones,hb:S.herbs,stage:S.stage,k:S.kills,age:S.age};
@@ -778,7 +774,7 @@ function buildRein(){$('insN').textContent=fmt(S.meta.insight);$('livesN').inner
 function buildLog(){$('logList').innerHTML=S.log.map(l=>'<li><time>Age '+l.t+'</time><span class="'+l.c+'">'+l.m+'</span></li>').join('')}
 function setScene(){const m=MAJ[mi()];document.documentElement.style.setProperty('--aura',m.c);document.querySelectorAll('.ac').forEach(s=>s.setAttribute('stop-color',m.c));
  $('aura').setAttribute('r',14+mi()*2.2);{let pi=-1;for(let k=0;k<=mi();k++)if(PORT[k])pi=k;const im=$('rImg');if(pi>=0){if(im.getAttribute('src')!==PORT[pi])im.src=PORT[pi];im.alt='Portrait of '+S.name;im.hidden=false}else im.hidden=true}$('rZh').textContent=m.zh;$('rName').textContent=stName(S.stage);
- $('hName').textContent=S.name;$('autoChk').checked=S.auto;$('autoTChk').checked=S.autoT;$('autoZChk').checked=S.autoZ}
+ $('hName').textContent=S.name;$('autoZChk').checked=S.autoZ}
 function build(){dirty=false;checkFeats();buildShop();buildTrial();buildTech();buildSect();buildAlch();buildMis();buildDaily();buildZones();buildRein();buildFeats();sndUI();if(cur=='log')buildLog();setScene();upd()}
 
 function upd(){
@@ -1105,10 +1101,8 @@ const ACT={
 };
 document.addEventListener('change',e=>{if(e.target.id=='replayF'){RF=+e.target.value;buildTrial()}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;{const u=UISND[b.dataset.act];if(u!=='')sfx(u||'tap')}ACT[b.dataset.act](b.dataset.id,b);upd()});
-$('autoChk').addEventListener('change',e=>{S.auto=e.target.checked});
 const showPort=()=>{const im=$('rImg');if(im.hidden)return;const L=im.getAttribute('src').replace('.jpg','L.jpg');modal(MAJ[mi()].n,'<img src="'+L+'" alt="'+im.alt+'" style="display:block;width:100%;border-radius:10px;margin-bottom:8px"><p class="dim">'+S.name+', '+stName(S.stage)+'</p>',[['Close',null,'pri']])};
 $('rImg').addEventListener('click',showPort);$('rImg').addEventListener('keydown',e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();showPort()}});
-$('autoTChk').addEventListener('change',e=>{S.autoT=e.target.checked});
 $('autoZChk').addEventListener('change',e=>{S.autoZ=e.target.checked});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){save();if(typeof cloudPush==='function')cloudPush()}});
 window.addEventListener('pagehide',save);
